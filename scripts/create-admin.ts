@@ -1,7 +1,11 @@
 /**
- * Creates the single Admin user.
+ * Creates the Admin user.
  *
  *   npm run create-admin -- --username admin --name "Admin Name" [--device A]
+ *   npm run create-admin -- --username admin2 --name "Second Admin" --device A2 --another
+ *
+ * Normally there is one Admin; --another adds one more (e.g. a second person testing), with
+ * its own username and phone code.
  *
  * The password is read from ADMIN_PASSWORD if set, otherwise asked for (hidden) in the terminal.
  */
@@ -66,6 +70,7 @@ async function main(): Promise<void> {
       username: { type: 'string' },
       name: { type: 'string' },
       device: { type: 'string', default: 'A' },
+      another: { type: 'boolean', default: false },
     },
   });
 
@@ -79,8 +84,13 @@ async function main(): Promise<void> {
   await connectDb(env.MONGODB_URI);
   try {
     await ensureSettings();
-    if (await User.exists({ role: 'ADMIN' })) {
-      throw new Error('An Admin user already exists. There can be only one.');
+    if (!values.another && (await User.exists({ role: 'ADMIN' }))) {
+      throw new Error('An Admin user already exists. Add --another to create one more.');
+    }
+    if (
+      await User.exists({ $or: [{ username: input.username }, { deviceCode: input.deviceCode }] })
+    ) {
+      throw new Error('That username or phone code is already used.');
     }
     const passwordHash = await hashPassword(input.password);
     const admin = await withTransaction(async (session) => {
