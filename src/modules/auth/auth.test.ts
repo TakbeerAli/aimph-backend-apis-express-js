@@ -86,6 +86,15 @@ describe('auth', () => {
       expect(blocked.body.error.code).toBe('RATE_LIMITED');
     });
 
+    it('signs in without a device code (the phone code comes from the account)', async () => {
+      await createUser({ username: 'staff1', deviceCode: 'S1' });
+      const res = await request(app)
+        .post(`${api}/login`)
+        .send({ username: 'staff1', password: PASSWORD });
+      expect(res.status).toBe(200);
+      expect(res.body.data.user.deviceCode).toBe('S1');
+    });
+
     it('returns VALIDATION_ERROR for a missing field', async () => {
       const res = await request(app).post(`${api}/login`).send({ username: 'staff1' });
       expect(res.status).toBe(400);

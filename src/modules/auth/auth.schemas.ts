@@ -4,7 +4,11 @@ import { newPassword } from '../users/users.schemas.js';
 export const loginBody = z.object({
   username: z.string().trim().toLowerCase().min(1).max(30),
   password: z.string().min(1).max(200),
-  deviceCode: z.string().trim().toUpperCase().min(1).max(5),
+  /**
+   * Optional since the app stopped asking for it: the phone code comes from the account.
+   * Older apps still send it, and then it must match.
+   */
+  deviceCode: z.string().trim().toUpperCase().min(1).max(5).optional(),
 });
 
 export const refreshBody = z.object({

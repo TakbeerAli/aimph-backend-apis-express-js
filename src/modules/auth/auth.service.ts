@@ -30,7 +30,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       ? 'WRONG_PASSWORD'
       : !found.isActive
         ? 'INACTIVE'
-        : found.deviceCode !== input.deviceCode
+        : input.deviceCode !== undefined && found.deviceCode !== input.deviceCode
           ? 'DEVICE_MISMATCH'
           : null;
 
@@ -41,7 +41,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       userId: found?._id ?? null,
       entity: 'user',
       entityId: found?._id ?? null,
-      deviceCode: input.deviceCode,
+      ...(input.deviceCode && { deviceCode: input.deviceCode }),
       after: { username: input.username },
       reason: failure ?? 'UNKNOWN_USER',
     });
