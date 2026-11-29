@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pageQuery } from '../../common/utils/pagination.js';
+import { phoneSchema } from '../../common/utils/phone.js';
 import { DEVICE_CODE_REGEX } from './users.model.js';
 
 /** bcrypt only uses the first 72 bytes, so longer passwords are rejected rather than truncated. */
@@ -33,10 +34,7 @@ export const userIdParams = z.object({ id });
 export const listUsersQuery = pageQuery(['fullName', 'username', 'createdAt'], 'fullName');
 
 /** Optional mobile number, e.g. 0300-0000000. */
-const phone = z
-  .string()
-  .trim()
-  .regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number, e.g. 0300-0000000.');
+const phone = phoneSchema;
 
 /** POST /teachers. The phone code (T01, T02 …) is given by the server. */
 export const createTeacherBody = z.object({

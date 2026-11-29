@@ -14,7 +14,8 @@ export async function refresh(req: Request, res: Response): Promise<void> {
 }
 
 export async function logout(req: Request, res: Response): Promise<void> {
-  await authService.logout(authUser(req));
+  const token = (req.body as { refreshToken?: unknown } | undefined)?.refreshToken;
+  await authService.logout(authUser(req), typeof token === 'string' ? token : undefined);
   sendData(res, { ok: true });
 }
 

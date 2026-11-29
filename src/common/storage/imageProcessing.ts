@@ -77,3 +77,19 @@ export async function processInkImage(input: Buffer): Promise<Buffer> {
     .png({ compressionLevel: 9 })
     .toBuffer();
 }
+
+/** A student photo: EXIF rotate, square crop from the centre, 480 × 480 JPEG. */
+export async function processStudentPhoto(input: Buffer): Promise<Buffer> {
+  if (input.length > MAX_IMAGE_BYTES || !detectImageType(input)) {
+    throw new AppError('UNSUPPORTED_FILE', IMAGE_RULE_MESSAGE);
+  }
+  try {
+    return await sharp(input)
+      .rotate()
+      .resize(480, 480, { fit: 'cover', position: 'attention' })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+  } catch {
+    throw new AppError('UNSUPPORTED_FILE', 'This image could not be read. ' + IMAGE_RULE_MESSAGE);
+  }
+}

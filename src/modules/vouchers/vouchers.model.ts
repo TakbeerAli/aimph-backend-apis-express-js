@@ -4,6 +4,7 @@ import { newId } from '../../common/utils/ids.js';
 import { moneyValidator } from '../../common/utils/money.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 import { VOUCHER_STATUSES, type VoucherStatus } from './voucher.calc.js';
+import { SCHOOL_CODE } from '../../common/utils/schoolCodes.js';
 
 export const VOUCHER_TYPES = ['MONTHLY', 'OPENING_BALANCE'] as const;
 export const LINE_CODES = ['TUITION', 'ADMISSION', 'EXAM', 'FINE', 'OPENING_BALANCE'] as const;
@@ -158,12 +159,12 @@ const yymm = (feeMonth: string) => feeMonth.slice(2, 4) + feeMonth.slice(5, 7);
 const suffix = (earlier: number) => (earlier > 0 ? `-${earlier + 1}` : '');
 
 /**
- * `V-2612-1046` for a monthly voucher. `earlier` is how many vouchers (all cancelled) this
+ * `AMPH-2612-1046` for a monthly voucher (older ones were `V-2612-1046`). `earlier` is how many vouchers (all cancelled) this
  * student already had for the month; a replacement gets `-2`, `-3`, … so numbers stay unique.
  */
 export const monthlyVoucherNo = (feeMonth: string, admissionNo: number, earlier = 0): string =>
-  `V-${yymm(feeMonth)}-${admissionNo}${suffix(earlier)}`;
+  `${SCHOOL_CODE}-${yymm(feeMonth)}-${admissionNo}${suffix(earlier)}`;
 
-/** `OB-1046` for an opening-balance voucher. */
+/** `AMPH-OB-1046` for an opening-balance voucher (older ones were `OB-1046`). */
 export const openingVoucherNo = (admissionNo: number, earlier = 0): string =>
-  `OB-${admissionNo}${suffix(earlier)}`;
+  `${SCHOOL_CODE}-OB-${admissionNo}${suffix(earlier)}`;

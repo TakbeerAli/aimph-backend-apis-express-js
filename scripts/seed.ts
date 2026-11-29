@@ -189,6 +189,7 @@ const asAuthUser = (u: UserDoc): AuthUser => ({
   role: u.role,
   deviceCode: u.deviceCode,
   assignedSectionIds: u.assignedSectionIds,
+  studentIds: u.studentIds,
 });
 
 const phone = () =>

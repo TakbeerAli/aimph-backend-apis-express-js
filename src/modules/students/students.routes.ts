@@ -1,5 +1,10 @@
-import { Router } from 'express';
-import { requireRole } from '../../common/middleware/auth.js';
+import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { authUser, requireRole } from '../../common/middleware/auth.js';
+import { singleImage } from '../../common/middleware/upload.js';
+import { sendData } from '../../common/respond.js';
+import { parentAccountStatus, setUpParentAccount } from '../parents/parents.service.js';
+import { setStudentPhoto } from './students.photo.js';
 import { validate } from '../../common/middleware/validate.js';
 import * as controller from './students.controller.js';
 import {
@@ -49,4 +54,39 @@ studentsRouter.post(
   admin,
   validate({ params: studentIdParams, body: withdrawBody }),
   controller.withdraw,
+);
+
+const parentAccountBody = z.object({ reset: z.boolean().optional() });
+
+/** The family login this student is on (Admin). */
+studentsRouter.get(
+  '/:id/parent-account',
+  admin,
+  validate({ params: studentIdParams }),
+  async (req: Request<{ id: string }>, res: Response) => {
+    sendData(res, await parentAccountStatus(req.params.id));
+  },
+);
+
+/** Creates or links the family login; with reset: true it gets a new password. */
+studentsRouter.post(
+  '/:id/parent-account',
+  admin,
+  validate({ params: studentIdParams, body: parentAccountBody }),
+  async (req: Request<{ id: string }>, res: Response) => {
+    const { reset } = req.body as z.infer<typeof parentAccountBody>;
+    sendData(res, await setUpParentAccount(authUser(req), req.params.id, { reset }));
+  },
+);
+
+/** Multipart field "file": PNG or JPG under 2 MB. */
+studentsRouter.post(
+  '/:id/photo',
+  admin,
+  validate({ params: studentIdParams }),
+  singleImage,
+  async (req: Request<{ id: string }>, res: Response) => {
+    // singleImage guarantees the file is present.
+    sendData(res, await setStudentPhoto(authUser(req), req.params.id, req.file!.buffer));
+  },
 );

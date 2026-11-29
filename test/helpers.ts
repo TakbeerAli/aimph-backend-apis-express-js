@@ -79,6 +79,7 @@ export const asAuthUser = (user: UserDoc): AuthUser => ({
   role: user.role,
   deviceCode: user.deviceCode,
   assignedSectionIds: user.assignedSectionIds,
+  studentIds: user.studentIds,
 });
 
 /**

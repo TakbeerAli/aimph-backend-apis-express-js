@@ -131,7 +131,7 @@ describe('Admin set-up additions', () => {
       const res = await newStaff();
       expect(res.status).toBe(201);
       expect(res.body.data).toMatchObject({
-        phone: '0300-0000000',
+        phone: '+923000000000',
         mustChangePassword: true,
         deviceCode: 'T01',
       });

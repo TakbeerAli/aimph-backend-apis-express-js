@@ -3,7 +3,8 @@ import { newId } from '../../common/utils/ids.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 
 /** STAFF was renamed to TEACHER (scripts/migrate-teachers.ts converts old users). */
-export const ROLES = ['ADMIN', 'TEACHER'] as const;
+/** PARENT: one login per family (username = the guardian's phone digits), read-only. */
+export const ROLES = ['ADMIN', 'TEACHER', 'PARENT'] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Device codes appear in receipt numbers (`R-T01-00087`), so no dashes. */
@@ -19,6 +20,8 @@ export interface UserAttrs extends SyncFields {
   lastReceiptSeq: number;
   /** Teacher: the class-sections they collect fees and mark attendance for. */
   assignedSectionIds: string[];
+  /** Parent: the children this login may see. */
+  studentIds: string[];
   /**
    * Sync bookkeeping (never sent to phones). sectionsAddedSeq: when a section was last given
    * to this teacher; their phone must pull again from 0 to get its older records.
@@ -32,6 +35,11 @@ export interface UserAttrs extends SyncFields {
   /** Set when the Admin creates the user or resets the password; cleared by change-password. */
   mustChangePassword: boolean;
   refreshTokenHash: string | null;
+  /**
+   * Parent: one refresh-token hash per signed-in phone (mother and father may share a login),
+   * newest last, at most MAX_PARENT_SESSIONS. Staff use refreshTokenHash (one phone each).
+   */
+  sessionHashes: string[];
   lastLoginAt: Date | null;
   lastSyncAt: Date | null;
 }
@@ -59,6 +67,7 @@ const userSchema = new Schema<UserAttrs>(
       validate: { validator: Number.isInteger, message: 'lastReceiptSeq must be an integer' },
     },
     assignedSectionIds: { type: [String], default: [] },
+    studentIds: { type: [String], default: [] },
     sectionsAddedSeq: { type: Number, default: 0 },
     revokedSections: {
       type: [{ _id: false, sectionId: { type: String, required: true }, seq: Number }],
@@ -68,6 +77,7 @@ const userSchema = new Schema<UserAttrs>(
     phone: { type: String, default: null, trim: true, maxlength: 25 },
     mustChangePassword: { type: Boolean, default: false },
     refreshTokenHash: { type: String, default: null, select: false },
+    sessionHashes: { type: [String], default: [], select: false },
     lastLoginAt: { type: Date, default: null },
     lastSyncAt: { type: Date, default: null },
   },
@@ -78,13 +88,23 @@ const userSchema = new Schema<UserAttrs>(
     toJSON: {
       // Hashes and sync bookkeeping never leave the server, even when selected explicitly.
       transform: (_doc, ret) => {
-        const { passwordHash, refreshTokenHash, sectionsAddedSeq, revokedSections, ...rest } = ret;
+        const {
+          passwordHash,
+          refreshTokenHash,
+          sessionHashes,
+          sectionsAddedSeq,
+          revokedSections,
+          ...rest
+        } = ret;
         return rest;
       },
     },
   },
 );
+userSchema.index({ studentIds: 1 });
 userSchema.plugin(syncPlugin);
+
+export const MAX_PARENT_SESSIONS = 5;
 
 export const User = mongoose.model<UserAttrs>('User', userSchema);
 export type UserDoc = HydratedDocument<UserAttrs>;

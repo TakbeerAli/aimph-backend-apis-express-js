@@ -7,7 +7,7 @@ import swaggerUi from 'swagger-ui-express';
 import { buildOpenApiDocument } from './docs/openapi.js';
 import { env } from './config/env.js';
 import { logger } from './common/logger.js';
-import { requireAuth } from './common/middleware/auth.js';
+import { requireAuth, requireRole } from './common/middleware/auth.js';
 import { errorHandler } from './common/middleware/errorHandler.js';
 import { notFound } from './common/middleware/notFound.js';
 import { createApiLimiter, createLoginLimiter } from './common/middleware/rateLimit.js';
@@ -28,6 +28,7 @@ import { syncRouter } from './modules/sync/sync.routes.js';
 import { teachersRouter, usersRouter } from './modules/users/users.routes.js';
 import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { attendanceRouter } from './modules/attendance/attendance.routes.js';
+import { parentRouter } from './modules/parents/parents.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -59,7 +60,9 @@ export function createApp(): Express {
   );
 
   const apiLimiter = createApiLimiter();
-  const authed = [requireAuth, apiLimiter];
+  // Every school route is for staff only: a parent login may use /parent and /auth, nothing else.
+  const authed = [requireAuth, requireRole('ADMIN', 'TEACHER'), apiLimiter];
+  const parentOnly = [requireAuth, requireRole('PARENT'), apiLimiter];
 
   const api = express.Router();
   api.use('/health', healthRouter);
@@ -80,6 +83,7 @@ export function createApp(): Express {
   api.use('/sync', ...authed, syncRouter);
   api.use('/setup', ...authed, setupRouter);
   api.use('/certificates', ...authed, certificatesRouter);
+  api.use('/parent', ...parentOnly, parentRouter);
   app.use('/api/v1', api);
 
   // API docs, generated from the same Zod schemas the routes use.

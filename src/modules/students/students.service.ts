@@ -3,6 +3,7 @@ import { diffFields, writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
 import { today } from '../../common/utils/dates.js';
+import { stripSchoolCode } from '../../common/utils/schoolCodes.js';
 import { pageResult, skipFor, toMongoSort } from '../../common/utils/pagination.js';
 import { incrementCounter, raiseCounterTo } from '../../db/counters.js';
 import { insertManySynced } from '../../db/syncPlugin.js';
@@ -157,7 +158,15 @@ export async function listStudents(user: AuthUser, query: ListStudentsQuery) {
   if (query.sectionId && user.role !== 'TEACHER') filter['current.sectionId'] = query.sectionId;
   if (query.q) {
     // Every word must appear somewhere in name, father's name, admission no. or phone.
-    const words = query.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5);
+    // "AMPH-1046" also finds students saved before the code was added to the search text.
+    const words = query.q
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 5)
+      .map((w) => stripSchoolCode(w) || w)
+      // Phones are kept as +923331112233: "0333-111" searches the digits.
+      .map((w) => (/^\+?[\d-]+$/.test(w) && /\d/.test(w) ? w.replace(/\D/g, '') : w));
     filter.$and = words.map((w) => ({ searchText: { $regex: escapeRegex(w) } }));
   }
 

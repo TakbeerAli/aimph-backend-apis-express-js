@@ -1,5 +1,7 @@
 import mongoose, { Schema, type HydratedDocument, type Types } from 'mongoose';
 import { newId } from '../../common/utils/ids.js';
+import { phoneSearchDigits } from '../../common/utils/phone.js';
+import { formatAdmissionNo } from '../../common/utils/schoolCodes.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 
 export const STUDENT_STATUSES = ['ACTIVE', 'WITHDRAWN', 'GRADUATED'] as const;
@@ -190,8 +192,9 @@ export function buildSearchText(
     student.fullName,
     student.guardian.fatherName,
     String(student.admissionNo),
+    formatAdmissionNo(student.admissionNo),
     phone,
-    phone.replace(/\D/g, ''),
+    ...phoneSearchDigits(phone),
   ]
     .join(' ')
     .toLowerCase();

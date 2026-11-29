@@ -79,7 +79,7 @@ import {
  * so the docs cannot drift from the real rules. Served at /docs.
  */
 
-type Access = 'public' | 'any' | 'admin';
+type Access = 'public' | 'any' | 'admin' | 'parent';
 
 interface Route {
   method: 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -387,6 +387,34 @@ const routes: Route[] = [
     'All vouchers and payments, newest first',
     'any',
   ),
+  r(
+    'get',
+    '/students/{id}/parent-account',
+    'Students',
+    'The family login of this student',
+    'admin',
+  ),
+  r(
+    'post',
+    '/students/{id}/parent-account',
+    'Students',
+    'Create or link the family login (reset: true gives a new password)',
+    'admin',
+    { body: z.object({ reset: z.boolean().optional() }) },
+  ),
+  r('post', '/students/{id}/photo', 'Students', 'Upload the student photo', 'admin', {
+    upload: true,
+  }),
+  r('get', '/parent/children', 'Parents', 'The children on this family login', 'parent'),
+  r('get', '/parent/children/{id}/fees', 'Parents', 'Vouchers and receipts of a child', 'parent'),
+  r(
+    'get',
+    '/parent/children/{id}/attendance',
+    'Parents',
+    "A child's attendance for a month",
+    'parent',
+    { query: monthQuery },
+  ),
   r('patch', '/students/{id}', 'Students', 'Edit personal/guardian info (needs version)', 'admin', {
     body: updateStudentBody,
   }),
@@ -566,6 +594,7 @@ const ACCESS_NOTE: Record<Access, string> = {
   public: 'No login needed.',
   any: 'Admin or Teacher (teacher limits are applied by the server).',
   admin: 'Admin only.',
+  parent: 'Parent login only (their own children).',
 };
 
 export function buildOpenApiDocument(): Record<string, unknown> {

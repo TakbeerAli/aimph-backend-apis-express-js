@@ -144,7 +144,7 @@ describe('payments', () => {
         status: 'CONFIRMED',
         unallocatedAmount: 0,
         allocations: [
-          { voucherId: v.aug, voucherNo: 'V-2608-1001', feeMonth: '2026-08', amount: 2500 },
+          { voucherId: v.aug, voucherNo: 'AMPH-2608-1001', feeMonth: '2026-08', amount: 2500 },
         ],
       });
       expect(await voucher(v.aug)).toMatchObject({ paidAmount: 2500, balance: 0, status: 'PAID' });
@@ -188,7 +188,7 @@ describe('payments', () => {
       expect(res.status).toBe(422);
       expect(res.body.error).toMatchObject({
         code: 'AMOUNT_EXCEEDS_BALANCE',
-        message: "Amount can't be more than PKR 2,500 for V-2609-1001.",
+        message: "Amount can't be more than PKR 2,500 for AMPH-2609-1001.",
       });
       expect(await Payment.countDocuments()).toBe(0);
       expect(await voucher(v.aug)).toMatchObject({ paidAmount: 0, balance: 2500 });
@@ -566,7 +566,7 @@ describe('payments', () => {
 
     it('GET /vouchers/:id includes its payments', async () => {
       const res = await get(adminTokens, `/api/v1/vouchers/${v.aug}`);
-      expect(res.body.data.voucherNo).toBe('V-2608-1001');
+      expect(res.body.data.voucherNo).toBe('AMPH-2608-1001');
       expect(res.body.data.payments.map((p: { receiptNo: string }) => p.receiptNo)).toEqual([
         'R-S1-00001',
       ]);

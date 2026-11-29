@@ -21,10 +21,16 @@ async function findUserOrThrow(id: string, session: ClientSession): Promise<User
   return user;
 }
 
+const STAFF = { role: { $ne: 'PARENT' as const } };
+
 export async function listUsers(query: ListUsersQuery): Promise<PageResult<UserDoc>> {
   const [items, total] = await Promise.all([
-    User.find().sort(toMongoSort(query.sort)).skip(skipFor(query)).limit(query.limit),
-    User.countDocuments(),
+    // Parent logins are managed from each student's profile, not the staff list.
+    User.find(STAFF)
+      .sort(toMongoSort(query.sort))
+      .skip(skipFor(query))
+      .limit(query.limit),
+    User.countDocuments(STAFF),
   ]);
   return pageResult(items, total, query);
 }

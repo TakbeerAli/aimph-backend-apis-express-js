@@ -249,7 +249,7 @@ describe('reports and dashboard', () => {
         fullName: 'Bilal Ahmed',
         admissionNo: 1003,
         fatherName: 'Raza Ahmed',
-        phone: '0333-9998877',
+        phone: '+923339998877',
         amount: 6000,
         months: ['2026-09', '2026-10'],
         monthsCount: 2,

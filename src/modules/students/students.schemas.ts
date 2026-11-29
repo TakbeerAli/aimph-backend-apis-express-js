@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { dateOnlySchema, today } from '../../common/utils/dates.js';
 import { pageQuery } from '../../common/utils/pagination.js';
+import { phoneSchema } from '../../common/utils/phone.js';
 import {
   DUES_ACTIONS,
   GENDERS,
@@ -10,10 +11,7 @@ import {
 } from './students.model.js';
 
 const id = z.string().min(1).max(64);
-const phone = z
-  .string()
-  .trim()
-  .regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number, e.g. 0345-1112233.');
+const phone = phoneSchema;
 /** B-Form and CNIC numbers share the format 00000-0000000-0. */
 const nadraNo = z
   .string()

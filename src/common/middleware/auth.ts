@@ -10,6 +10,8 @@ export interface AuthUser {
   role: Role;
   deviceCode: string;
   assignedSectionIds: string[];
+  /** Parent: the children this login may see. */
+  studentIds: string[];
 }
 
 declare module 'express-serve-static-core' {
@@ -30,7 +32,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const userId = await verifyAccessToken(header.slice('Bearer '.length));
 
   const user = await User.findById(userId)
-    .select('username fullName role deviceCode assignedSectionIds isActive')
+    .select('username fullName role deviceCode assignedSectionIds studentIds isActive')
     .lean();
   if (!user?.isActive) {
     throw new AppError('UNAUTHORIZED', 'Your account is not active. Please log in again.');
@@ -43,6 +45,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     role: user.role,
     deviceCode: user.deviceCode,
     assignedSectionIds: user.assignedSectionIds,
+    studentIds: user.studentIds ?? [],
   };
   next();
 };

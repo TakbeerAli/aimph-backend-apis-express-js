@@ -68,7 +68,7 @@ describe('vouchers', () => {
       expect(res.status).toBe(201);
       const { student, voucher } = res.body.data;
       expect(voucher).toMatchObject({
-        voucherNo: `V-2611-${student.admissionNo}`,
+        voucherNo: `AMPH-2611-${student.admissionNo}`,
         type: 'MONTHLY',
         studentId: student._id,
         feeMonth: '2026-11',
@@ -139,7 +139,7 @@ describe('vouchers', () => {
       expect(await Voucher.countDocuments({ feeMonth: '2026-12' })).toBe(2);
       const dec = await voucherFor(ali._id, '2026-12');
       expect(dec).toMatchObject({
-        voucherNo: 'V-2612-1001',
+        voucherNo: 'AMPH-2612-1001',
         issueDate: new Date('2026-12-01T00:00:00.000Z'),
         dueDate: new Date('2026-12-10T00:00:00.000Z'),
       });
@@ -223,7 +223,7 @@ describe('vouchers', () => {
 
       const again = await generate({ feeMonth: '2026-12' });
       expect(again.body.data.created).toBe(1);
-      expect((await voucherFor(ali._id, '2026-12')).voucherNo).toBe('V-2612-1001-2');
+      expect((await voucherFor(ali._id, '2026-12')).voucherNo).toBe('AMPH-2612-1001-2');
     });
 
     it('is Admin only', async () => {
@@ -356,17 +356,17 @@ describe('vouchers', () => {
       expect(byMonth.body.data.total).toBe(1);
 
       const byNo = await as(staffTokens).get(`${api}?q=2612`);
-      expect(byNo.body.data.items[0].voucherNo).toBe('V-2612-1001');
+      expect(byNo.body.data.items[0].voucherNo).toBe('AMPH-2612-1001');
     });
 
     it('finds a voucher by id or by number', async () => {
       const dec = await voucherFor(ali._id, '2026-12');
 
       expect((await as(staffTokens).get(`${api}/${dec._id}`)).body.data.voucherNo).toBe(
-        'V-2612-1001',
+        'AMPH-2612-1001',
       );
-      expect((await as(staffTokens).get(`${api}/by-no/v-2612-1001`)).body.data._id).toBe(dec._id);
-      expect((await as(staffTokens).get(`${api}/by-no/V-0000-1`)).status).toBe(404);
+      expect((await as(staffTokens).get(`${api}/by-no/amph-2612-1001`)).body.data._id).toBe(dec._id);
+      expect((await as(staffTokens).get(`${api}/by-no/AMPH-0000-1`)).status).toBe(404);
     });
 
     it('the student list shows each student current-session dues', async () => {
@@ -385,7 +385,7 @@ describe('vouchers', () => {
       expect(res.body.data).toEqual({ created: 1, errors: [] });
       const ob = await Voucher.findOne({ type: 'OPENING_BALANCE' }).orFail();
       expect(ob).toMatchObject({
-        voucherNo: 'OB-1001',
+        voucherNo: 'AMPH-OB-1001',
         feeMonth: '2026-03',
         totalAmount: 4000,
         balance: 4000,

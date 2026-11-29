@@ -3,7 +3,8 @@ import { AppError } from '../../common/errors.js';
 import { logger } from '../../common/logger.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
 import { withTransaction } from '../../db/transaction.js';
-import { User, type UserDoc } from '../users/users.model.js';
+import { parsePhone, phoneDigits } from '../../common/utils/phone.js';
+import { MAX_PARENT_SESSIONS, User, type UserDoc } from '../users/users.model.js';
 import type { ChangePasswordInput, LoginInput } from './auth.schemas.js';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './password.js';
 import { hashToken, issueTokens, verifyRefreshToken, type TokenPair } from './tokens.js';
@@ -18,8 +19,21 @@ const invalidLogin = () =>
 const sessionEnded = () =>
   new AppError('UNAUTHORIZED', 'Your session has ended. Please log in again.');
 
+/**
+ * Parents sign in with their phone number in any form (0345-1112233, +92 345 1112233);
+ * their username is its digits (923451112233). Staff usernames are used as typed.
+ */
+async function findForLogin(username: string) {
+  const found = await User.findOne({ username }).select('+passwordHash');
+  if (found || !/^[+\d][\d\s()-]{6,}$/.test(username)) return found;
+  const parsed = parsePhone(username);
+  return parsed
+    ? User.findOne({ username: phoneDigits(parsed.number), role: 'PARENT' }).select('+passwordHash')
+    : null;
+}
+
 export async function login(input: LoginInput): Promise<LoginResult> {
-  const found = await User.findOne({ username: input.username }).select('+passwordHash');
+  const found = await findForLogin(input.username);
   const passwordOk = found
     ? await verifyPassword(input.password, found.passwordHash)
     : await verifyAgainstDummy(input.password);
@@ -52,9 +66,26 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   const user = await withTransaction(async (session) => {
     const user = await User.findById(found._id).session(session);
     if (!user) throw invalidLogin();
-    user.refreshTokenHash = hashToken(tokens.refreshToken);
-    user.lastLoginAt = new Date();
-    await user.save({ session });
+    if (user.role === 'PARENT') {
+      // Mother and father may share a login: keep the newest few phones signed in.
+      await User.updateOne(
+        { _id: user._id },
+        {
+          $push: {
+            sessionHashes: {
+              $each: [hashToken(tokens.refreshToken)],
+              $slice: -MAX_PARENT_SESSIONS,
+            },
+          },
+          $set: { lastLoginAt: new Date() },
+        },
+        { session },
+      );
+    } else {
+      user.refreshTokenHash = hashToken(tokens.refreshToken);
+      user.lastLoginAt = new Date();
+      await user.save({ session });
+    }
     await writeAudit(session, {
       action: 'LOGIN',
       userId: user._id,
@@ -85,6 +116,13 @@ export async function refresh(refreshToken: string): Promise<TokenPair> {
     );
     if (rotated) return 'ROTATED';
 
+    const rotatedParent = await User.findOneAndUpdate(
+      { _id: userId, isActive: true, sessionHashes: presentedHash },
+      { $set: { 'sessionHashes.$': hashToken(tokens.refreshToken) } },
+      { session },
+    );
+    if (rotatedParent) return 'ROTATED';
+
     // Signed by us but not the current token: reused, logged out, or user inactive.
     const revoked = await User.updateOne(
       { _id: userId, refreshTokenHash: { $ne: null } },
@@ -101,9 +139,16 @@ export async function refresh(refreshToken: string): Promise<TokenPair> {
   throw sessionEnded();
 }
 
-export async function logout(user: AuthUser): Promise<void> {
+/** Parents: signs out only this phone when the app sends its refresh token, else all phones. */
+export async function logout(user: AuthUser, refreshToken?: string): Promise<void> {
   await withTransaction(async (session) => {
-    await User.updateOne({ _id: user.id }, { $set: { refreshTokenHash: null } }, { session });
+    const update =
+      user.role === 'PARENT'
+        ? refreshToken
+          ? { $pull: { sessionHashes: hashToken(refreshToken) } }
+          : { $set: { sessionHashes: [] } }
+        : { $set: { refreshTokenHash: null } };
+    await User.updateOne({ _id: user.id }, update, { session });
   });
 }
 
@@ -132,7 +177,12 @@ export async function changePassword(
     const user = await User.findById(authUser.id).session(session);
     if (!user) throw new AppError('UNAUTHORIZED', 'Please log in.');
     user.passwordHash = passwordHash;
-    user.refreshTokenHash = hashToken(tokens.refreshToken);
+    if (user.role === 'PARENT') {
+      // Other phones on the family login must sign in again with the new password.
+      user.sessionHashes = [hashToken(tokens.refreshToken)];
+    } else {
+      user.refreshTokenHash = hashToken(tokens.refreshToken);
+    }
     user.mustChangePassword = false;
     await user.save({ session });
     await writeAudit(session, {

@@ -72,7 +72,9 @@ describe('students', () => {
         withdrawal: null,
         version: 1,
       });
-      expect(student.searchText).toBe('ali raza ahmed raza 1001 0345-1112233 03451112233');
+      expect(student.searchText).toBe(
+        'ali raza ahmed raza 1001 amph-1001 +923451112233 923451112233 03451112233',
+      );
       expect(await AuditLog.countDocuments({ action: 'STUDENT_CREATE' })).toBe(1);
     });
 
@@ -269,7 +271,7 @@ describe('students', () => {
       expect(res.body.data).toMatchObject({
         fullName: 'Ali Raza Khan',
         version: 2,
-        guardian: { fatherName: 'Ahmed Raza', phone: '0311-2223344' },
+        guardian: { fatherName: 'Ahmed Raza', phone: '+923112223344' },
         current: { classId: school.class5Id },
       });
       expect(res.body.data.bFormNo).toBeUndefined();

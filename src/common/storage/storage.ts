@@ -8,10 +8,12 @@ import { AppError } from '../errors.js';
  * pointing at the signature and stamp they were issued with, so nothing is deleted or replaced.
  */
 
+export type ImageFormat = 'png' | 'jpg';
+
 export interface StorageProvider {
   readonly name: 'cloudinary' | 'memory' | 'none';
-  /** Stores a PNG under `key` (no extension) and returns its public HTTPS URL. */
-  upload(buffer: Buffer, key: string): Promise<string>;
+  /** Stores an image under `key` (no extension) and returns its public HTTPS URL. */
+  upload(buffer: Buffer, key: string, format?: ImageFormat): Promise<string>;
 }
 
 class CloudinaryStorage implements StorageProvider {
@@ -26,13 +28,13 @@ class CloudinaryStorage implements StorageProvider {
     });
   }
 
-  upload(buffer: Buffer, key: string): Promise<string> {
+  upload(buffer: Buffer, key: string, format: ImageFormat = 'png'): Promise<string> {
     return new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
           public_id: key,
           resource_type: 'image',
-          format: 'png',
+          format,
           overwrite: false,
           unique_filename: false,
         },
@@ -54,9 +56,9 @@ export class MemoryStorage implements StorageProvider {
   readonly name = 'memory';
   readonly files = new Map<string, Buffer>();
 
-  upload(buffer: Buffer, key: string): Promise<string> {
+  upload(buffer: Buffer, key: string, format: ImageFormat = 'png'): Promise<string> {
     this.files.set(key, buffer);
-    return Promise.resolve(`https://storage.test/${key}.png`);
+    return Promise.resolve(`https://storage.test/${key}.${format}`);
   }
 }
 
@@ -90,13 +92,17 @@ export const storage: StorageProvider = createStorage();
  * A storage key that cannot be guessed (and holds no student data),
  * e.g. certificates/signature-1764054000000-9f2c41ab7d03e6a1.
  */
-export const newImageKey = (kind: 'signature' | 'stamp'): string =>
-  `certificates/${kind}-${Date.now()}-${randomBytes(8).toString('hex')}`;
+export const newImageKey = (kind: 'signature' | 'stamp' | 'student'): string =>
+  `${kind === 'student' ? 'students' : 'certificates'}/${kind}-${Date.now()}-${randomBytes(8).toString('hex')}`;
 
 /** Uploads, turning provider failures into a clean 503 for the client. */
-export async function uploadImage(buffer: Buffer, key: string): Promise<string> {
+export async function uploadImage(
+  buffer: Buffer,
+  key: string,
+  format: ImageFormat = 'png',
+): Promise<string> {
   try {
-    return await storage.upload(buffer, key);
+    return await storage.upload(buffer, key, format);
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError('SERVICE_UNAVAILABLE', 'Could not save the image. Try again.', {
