@@ -60,6 +60,13 @@ describe('parent logins', () => {
       guardian: { fatherName: 'Y', relation: 'FATHER', phone: '0345-11' },
     });
     expect(res.status).toBe(400);
+    // The error names the wrong field and says what is wrong, for the app to mark it red.
+    expect(res.body.error.message).toBe(
+      'Phone: Enter a valid phone number, e.g. 0345-1112233 or +971 50 123 4567.',
+    );
+    expect(res.body.error.details.fields).toEqual({
+      'guardian.phone': 'Enter a valid phone number, e.g. 0345-1112233 or +971 50 123 4567.',
+    });
     // A UAE number is fine and kept as E.164.
     const uae = await admin.post('/api/v1/students', {
       fullName: 'X',

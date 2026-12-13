@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { fieldErrorsMessage, issuesByField } from '../utils/fieldErrors.js';
 import { AppError } from '../errors.js';
 
 interface MongoDuplicateKeyError {
@@ -21,13 +22,17 @@ const bodyParserType = (err: unknown): string | undefined =>
 function toAppError(err: unknown): AppError | null {
   if (err instanceof AppError) return err;
   if (err instanceof z.ZodError) {
-    return new AppError('VALIDATION_ERROR', 'Some fields are invalid.', z.flattenError(err));
+    const fields = issuesByField(err);
+    return new AppError('VALIDATION_ERROR', fieldErrorsMessage(fields), {
+      ...z.flattenError(err),
+      fields,
+    });
   }
   if (err instanceof mongoose.Error.ValidationError) {
     const fields = Object.fromEntries(
       Object.entries(err.errors).map(([path, e]) => [path, e.message]),
     );
-    return new AppError('VALIDATION_ERROR', 'Some fields are invalid.', { fields });
+    return new AppError('VALIDATION_ERROR', fieldErrorsMessage(fields), { fields });
   }
   if (err instanceof mongoose.Error.CastError) {
     return new AppError('VALIDATION_ERROR', `Invalid value for ${err.path}.`);

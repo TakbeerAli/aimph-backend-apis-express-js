@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
+import { fieldErrorsMessage, issuesByField } from '../utils/fieldErrors.js';
 
 interface Schemas {
   body?: z.ZodType;
@@ -15,6 +16,8 @@ interface Schemas {
 export function validate(schemas: Schemas): RequestHandler {
   return (req, _res, next) => {
     const issues: Record<string, unknown> = {};
+    // Every wrong field with its own message (body fields keep their plain path).
+    const fields: Record<string, string> = {};
 
     for (const part of ['params', 'query', 'body'] as const) {
       const schema = schemas[part];
@@ -22,6 +25,7 @@ export function validate(schemas: Schemas): RequestHandler {
       const result = schema.safeParse(req[part] ?? {});
       if (!result.success) {
         issues[part] = z.flattenError(result.error);
+        Object.assign(fields, issuesByField(result.error, part === 'body' ? '' : part));
         continue;
       }
       if (part === 'query') {
@@ -33,7 +37,7 @@ export function validate(schemas: Schemas): RequestHandler {
     }
 
     if (Object.keys(issues).length > 0) {
-      next(new AppError('VALIDATION_ERROR', 'Some fields are invalid.', issues));
+      next(new AppError('VALIDATION_ERROR', fieldErrorsMessage(fields), { ...issues, fields }));
       return;
     }
     next();
