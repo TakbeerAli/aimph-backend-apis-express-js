@@ -80,7 +80,12 @@ describe('certificates: history, reprint, cancel, sync', () => {
     const ali = await clearStudent();
     const sara = await clearStudent({ fullName: 'Sara Bibi', gender: 'FEMALE' });
     const cc = await issue({ type: 'CC', studentId: ali._id, form: { conduct: 'GOOD' } });
-    const dob = await issue({ type: 'DOB', studentId: sara._id });
+    // An experience letter for a staff member (no student) named like Sara.
+    void sara;
+    const dob = await issue({
+      type: 'EXP',
+      form: { gender: 'FEMALE', fields: { name: 'Sara Bibi', fatherName: 'Akram' } },
+    });
     const bf = await issue({ type: 'BF', studentId: ali._id, form: { purpose: 'bank account' } });
 
     const all = await list();
@@ -94,7 +99,7 @@ describe('certificates: history, reprint, cancel, sync', () => {
 
     const ids = async (query: Record<string, string | number>): Promise<string[]> =>
       ((await list(query)).body.data.items as { _id: string }[]).map((c) => c._id);
-    expect(await ids({ type: 'DOB' })).toEqual([dob._id]);
+    expect(await ids({ type: 'EXP' })).toEqual([dob._id]);
     expect(await ids({ studentId: ali._id })).toEqual([bf._id, cc._id]);
     expect(await ids({ q: cc.certificateNo.toLowerCase() })).toEqual([cc._id]);
     expect(await ids({ q: 'sara' })).toEqual([dob._id]);
@@ -117,7 +122,11 @@ describe('certificates: history, reprint, cancel, sync', () => {
     const first = await issue({ type: 'CC', studentId: ali._id, form: { conduct: 'GOOD' } });
     const mark = new Date().toISOString();
     await new Promise((resolve) => setTimeout(resolve, 5));
-    const second = await issue({ type: 'DOB', studentId: ali._id });
+    const second = await issue({
+      type: 'BF',
+      studentId: ali._id,
+      form: { purpose: 'bank account' },
+    });
     await request(app).post(`${api}/${first._id}/reprint`).set(as(admin)).send({});
 
     const res = await list({ updatedSince: mark });

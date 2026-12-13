@@ -2,7 +2,12 @@ import mongoose, { Schema, type HydratedDocument } from 'mongoose';
 import { newId } from '../../common/utils/ids.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 
-export const CERTIFICATE_TYPES = ['SLC', 'CC', 'BF', 'DOB'] as const;
+/**
+ * EXP: experience letter for staff (not a student). DOB is no longer issued; old ones can still
+ * be viewed and reprinted.
+ */
+export const CERTIFICATE_TYPES = ['SLC', 'CC', 'BF', 'DOB', 'EXP'] as const;
+export const ISSUABLE_TYPES = ['SLC', 'CC', 'BF', 'EXP'] as const;
 export const CERTIFICATE_STATUSES = ['ISSUED', 'CANCELLED'] as const;
 export const CONDUCTS = ['EXCELLENT', 'VERY_GOOD', 'GOOD', 'SATISFACTORY'] as const;
 
@@ -41,7 +46,10 @@ export interface CertificateSnapshot {
     pronounPossessive: 'His' | 'Her';
     relation: 'son' | 'daughter';
   };
-  /** The form values are copied in as well (leavingDate, conduct, purpose, ...). */
+  /**
+   * The form values are copied in as well (leavingDate, conduct, purpose, ...), including
+   * `fields`: every line printed on the certificate as the Admin confirmed or edited it.
+   */
   [formField: string]: unknown;
 }
 
@@ -49,7 +57,8 @@ export interface CertificateAttrs extends SyncFields {
   _id: string;
   certificateNo: string;
   type: CertificateType;
-  studentId: string;
+  /** null for an experience letter (EXP): it is for a staff member. */
+  studentId: string | null;
   /** Calendar date of issue in Asia/Karachi (stored as UTC midnight, like other dates). */
   issueDate: Date;
   issuedBy: string;
@@ -69,7 +78,7 @@ const certificateSchema = new Schema<CertificateAttrs>(
     _id: { type: String, default: newId },
     certificateNo: { type: String, required: true, unique: true },
     type: { type: String, enum: CERTIFICATE_TYPES, required: true },
-    studentId: { type: String, required: true },
+    studentId: { type: String, default: null },
     issueDate: { type: Date, required: true },
     issuedBy: { type: String, required: true },
     status: { type: String, enum: CERTIFICATE_STATUSES, required: true, default: 'ISSUED' },

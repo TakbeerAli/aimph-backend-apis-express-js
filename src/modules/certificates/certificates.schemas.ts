@@ -5,12 +5,22 @@ import {
   CERTIFICATE_STATUSES,
   CERTIFICATE_TYPES,
   CONDUCTS,
+  ISSUABLE_TYPES,
   type CertificateType,
 } from './certificates.model.js';
 
 const id = z.string().min(1).max(64);
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
+
+/**
+ * Every line printed on the certificate, as the Admin confirmed or edited it on the form
+ * (name, father's name, dates, the sentences …). Pre-filled from the records by the app.
+ */
+const printedFields = z
+  .record(z.string().regex(/^[a-zA-Z0-9]{1,40}$/), z.string().max(600))
+  .refine((f) => Object.keys(f).length <= 60, 'Too many fields.')
+  .optional();
 
 /** What the Admin fills in, per type. Unknown fields are dropped. */
 export const FORM_SCHEMAS = {
@@ -22,29 +32,42 @@ export const FORM_SCHEMAS = {
     conduct: z.enum(CONDUCTS),
     classPassed: optionalText(60),
     remarks: optionalText(250),
+    fields: printedFields,
   }),
   CC: z.object({
     conduct: z.enum(CONDUCTS),
     remarks: optionalText(250),
+    fields: printedFields,
   }),
   BF: z.object({
     purpose: text(3, 120),
     remarks: optionalText(250),
+    fields: printedFields,
   }),
   DOB: z.object({
     remarks: optionalText(250),
+    fields: printedFields,
+  }),
+  /** Experience letter for a staff member: everything printed is in `fields`. */
+  EXP: z.object({
+    gender: z.enum(['MALE', 'FEMALE']),
+    fields: z
+      .record(z.string().regex(/^[a-zA-Z0-9]{1,40}$/), z.string().max(600))
+      .refine((f) => (f.name ?? '').trim().length > 0, "Enter the person's name."),
   }),
 } satisfies Record<CertificateType, z.ZodType>;
 
 export const checkCertificateBody = z.object({
-  type: z.enum(CERTIFICATE_TYPES),
+  type: z.enum(['SLC', 'CC', 'BF'] as const),
   studentId: id,
 });
 
 export const issueCertificateBody = z
   .object({
-    type: z.enum(CERTIFICATE_TYPES),
-    studentId: id,
+    // Date of Birth certificates are no longer issued.
+    type: z.enum(ISSUABLE_TYPES),
+    /** Not used for an experience letter (EXP). */
+    studentId: id.optional(),
     /** Checked against FORM_SCHEMAS[type] in the service (a duplicate may leave fields out). */
     form: z.record(z.string(), z.unknown()).default({}),
     isDuplicate: z.boolean().default(false),
@@ -53,6 +76,10 @@ export const issueCertificateBody = z
   .refine((b) => !b.isDuplicate || b.duplicateReason, {
     message: 'Give a reason for the duplicate (at least 5 characters).',
     path: ['duplicateReason'],
+  })
+  .refine((b) => b.type === 'EXP' || !!b.studentId, {
+    message: 'Choose the student.',
+    path: ['studentId'],
   })
   .refine((b) => !b.isDuplicate || b.type === 'SLC', {
     message: 'Only a Leaving Certificate can be issued as a duplicate.',

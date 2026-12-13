@@ -99,11 +99,11 @@ describe('certificates: check and issue', () => {
     await Settings.updateOne({ _id: SETTINGS_ID }, { $set: { 'certificate.principalName': '' } });
     const student = await clearStudent();
 
-    const res = await issue({ type: 'DOB', studentId: student._id });
+    const res = await issue({ type: 'CC', studentId: student._id, form: { conduct: 'GOOD' } });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('CERT_SETTINGS_MISSING');
 
-    const pre = await check({ type: 'DOB', studentId: student._id });
+    const pre = await check({ type: 'CC', studentId: student._id });
     expect(pre.body.data).toMatchObject({ allowed: false, code: 'CERT_SETTINGS_MISSING' });
   });
 
@@ -307,11 +307,47 @@ describe('certificates: check and issue', () => {
       'Ali Raza is withdrawn. A Bonafide Certificate is only for current students.',
     );
 
-    // Character and Date of Birth are allowed for withdrawn students.
+    // Character certificates are allowed for withdrawn students; Date of Birth is no longer
+    // issued at all.
     expect(
       (await issue({ type: 'CC', studentId: student._id, form: { conduct: 'GOOD' } })).status,
     ).toBe(201);
-    expect((await issue({ type: 'DOB', studentId: student._id })).status).toBe(201);
+    expect((await issue({ type: 'DOB', studentId: student._id })).status).toBe(400);
+  });
+
+  it('keeps every printed line the Admin edited, and issues experience letters for staff', async () => {
+    const student = await clearStudent();
+    const cc = await issue({
+      type: 'CC',
+      studentId: student._id,
+      form: {
+        conduct: 'GOOD',
+        fields: { fullName: 'Ali Raza Khan', classUpTo: '10th', characterLine: 'Excellent.' },
+      },
+    });
+    expect(cc.status).toBe(201);
+    expect(cc.body.data.snapshot.fields).toEqual({
+      fullName: 'Ali Raza Khan',
+      classUpTo: '10th',
+      characterLine: 'Excellent.',
+    });
+
+    const exp = await issue({
+      type: 'EXP',
+      form: {
+        gender: 'FEMALE',
+        fields: { name: 'Sundas Khatoon', fatherName: 'Shafaat Hussain', position: 'Teacher' },
+      },
+    });
+    expect(exp.status).toBe(201);
+    expect(exp.body.data).toMatchObject({
+      certificateNo: `EXP-${YEAR}-0001`,
+      studentId: null,
+      snapshot: { student: { fullName: 'Sundas Khatoon', gender: 'FEMALE' } },
+    });
+    // The name is required; a staff letter has no student.
+    expect((await issue({ type: 'EXP', form: { gender: 'MALE', fields: {} } })).status).toBe(400);
+    expect((await issue({ type: 'CC', form: { conduct: 'GOOD' } })).status).toBe(400);
   });
 
   it('validates the form for each type', async () => {
@@ -365,8 +401,8 @@ describe('certificates: check and issue', () => {
       Array.from({ length: 20 }, (_, i) => `CC-${YEAR}-${String(i + 1).padStart(4, '0')}`),
     );
     // Each type has its own sequence.
-    const dob = await issue({ type: 'DOB', studentId: student._id });
-    expect(dob.body.data.certificateNo).toBe(`DOB-${YEAR}-0001`);
+    const bf = await issue({ type: 'BF', studentId: student._id, form: { purpose: 'bank' } });
+    expect(bf.body.data.certificateNo).toBe(`BF-${YEAR}-0001`);
   }, 60_000);
 
   it('a new calendar year (Asia/Karachi) restarts at 0001', async () => {

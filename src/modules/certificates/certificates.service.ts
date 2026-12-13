@@ -41,6 +41,7 @@ const TYPE_NAMES: Record<CertificateType, string> = {
   CC: 'Character Certificate',
   BF: 'Bonafide Certificate',
   DOB: 'Date of Birth Certificate',
+  EXP: 'Experience Certificate',
 };
 
 /* ---------- Snapshot ---------- */
@@ -313,10 +314,11 @@ export async function issueCertificate(
   user: AuthUser,
   input: IssueCertificateInput,
 ): Promise<CertificateDoc> {
+  if (input.type === 'EXP') return issueExperienceLetter(user, input);
   return withTransaction(async (session) => {
     const { settings, student, existingSlc, originalSlc } = await checkRules(
       input.type,
-      input.studentId,
+      input.studentId as string,
       session,
     );
 
@@ -382,6 +384,65 @@ export async function issueCertificate(
 }
 
 /* ---------- List, detail, reprint, cancel ---------- */
+
+/**
+ * An experience letter for a staff member (EXP). Not tied to a student: the person's details are
+ * typed on the form (`fields`). The snapshot's student part carries the name for lists and search.
+ */
+async function issueExperienceLetter(
+  user: AuthUser,
+  input: IssueCertificateInput,
+): Promise<CertificateDoc> {
+  return withTransaction(async (session) => {
+    const settings = await getSettings(session);
+    if (!settings.certificate.principalName.trim()) {
+      throw new AppError(
+        'CERT_SETTINGS_MISSING',
+        "Add the principal's name in Certificate Settings first.",
+      );
+    }
+    const form = FORM_SCHEMAS.EXP.parse(input.form);
+    const person: StudentSnapshot = {
+      fullName: (form.fields.name ?? '').trim(),
+      gender: form.gender,
+      fatherName: (form.fields.fatherName ?? '').trim(),
+      admissionNo: 0,
+      dateOfBirth: '',
+      dateOfBirthWords: '',
+      religion: null,
+      nationality: null,
+      placeOfBirth: null,
+      admissionDate: '',
+      admissionClassName: null,
+      currentOrLastClassName: null,
+      sectionName: null,
+      sessionName: null,
+    };
+    const certificateNo = await nextCertificateNo('EXP', session);
+    const certificate = new Certificate({
+      certificateNo,
+      type: 'EXP',
+      studentId: null,
+      issueDate: today(),
+      issuedBy: user.id,
+      createdBy: user.id,
+      isDuplicate: false,
+      duplicateOf: null,
+      duplicateReason: null,
+      form,
+      snapshot: buildSnapshot(settings, person, form),
+    });
+    await certificate.save({ session });
+    await writeAudit(session, {
+      action: 'CERT_ISSUE',
+      userId: user.id,
+      entity: 'certificate',
+      entityId: certificate._id,
+      after: { certificateNo, type: 'EXP', typeName: TYPE_NAMES.EXP, person: person.fullName },
+    });
+    return certificate;
+  });
+}
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
