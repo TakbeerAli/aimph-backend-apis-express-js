@@ -20,7 +20,8 @@
     "create-admin": "tsx scripts/create-admin.ts",
     "seed": "tsx scripts/seed.ts",
     "migrate:admission-class": "tsx scripts/backfill-admission-class.ts",
-    "migrate:teachers": "tsx scripts/migrate-teachers.ts"
+    "migrate:teachers": "tsx scripts/migrate-teachers.ts",
+    "seed:demo-students": "tsx scripts/seed-demo-students.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

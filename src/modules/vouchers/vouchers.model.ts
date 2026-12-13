@@ -7,7 +7,15 @@ import { VOUCHER_STATUSES, type VoucherStatus } from './voucher.calc.js';
 import { SCHOOL_CODE } from '../../common/utils/schoolCodes.js';
 
 export const VOUCHER_TYPES = ['MONTHLY', 'OPENING_BALANCE'] as const;
-export const LINE_CODES = ['TUITION', 'ADMISSION', 'EXAM', 'FINE', 'OPENING_BALANCE'] as const;
+/** OTHER: extra fees added on admission (books, uniform …); its label says what for. */
+export const LINE_CODES = [
+  'TUITION',
+  'ADMISSION',
+  'EXAM',
+  'FINE',
+  'OPENING_BALANCE',
+  'OTHER',
+] as const;
 export type LineCode = (typeof LINE_CODES)[number];
 
 export const LINE_LABELS: Record<LineCode, string> = {
@@ -16,6 +24,7 @@ export const LINE_LABELS: Record<LineCode, string> = {
   EXAM: 'Exam Fee',
   FINE: 'Late Payment Fine',
   OPENING_BALANCE: 'Previous Balance',
+  OTHER: 'Other Fees',
 };
 
 export interface VoucherLine {

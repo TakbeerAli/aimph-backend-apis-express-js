@@ -12,11 +12,8 @@ import {
 
 const id = z.string().min(1).max(64);
 const phone = phoneSchema;
-/** B-Form and CNIC numbers share the format 00000-0000000-0. */
-const nadraNo = z
-  .string()
-  .trim()
-  .regex(/^\d{5}-\d{7}-\d$/, 'Use the format 00000-0000000-0.');
+/** B-Form and CNIC numbers: written as the school has them (no fixed format). */
+const nadraNo = z.string().trim().min(1).max(30);
 const text = (max: number) => z.string().trim().min(1).max(max);
 const rollNo = z.int().min(1).max(999);
 
@@ -72,13 +69,16 @@ export const admitStudentBody = z
     rollNo: rollNo.optional(),
     /**
      * The amounts on the admission voucher, when the Admin changes what the fee structure
-     * would charge (e.g. no admission fee for a sibling). 0 leaves that line out; both 0 = no
-     * voucher. Left out: the fee structure amounts.
+     * would charge (e.g. no admission fee for a sibling). 0 leaves that line out; all 0 = no
+     * voucher. Left out: the fee structure amounts. otherFee adds an "Other Fees" line (books,
+     * uniform …), named by otherFeeLabel when given.
      */
     admissionFees: z
       .object({
         tuitionFee: z.int().min(0).max(1_000_000),
         admissionFee: z.int().min(0).max(1_000_000),
+        otherFee: z.int().min(0).max(1_000_000).optional(),
+        otherFeeLabel: z.string().trim().min(1).max(60).optional(),
       })
       .optional(),
   })

@@ -103,6 +103,44 @@ describe('students', () => {
       expect(bad.status).toBe(400);
     });
 
+    it('adds an Other Fees line, named by the Admin, and takes B-Form/CNIC in any form', async () => {
+      const res = await as(adminTokens).post(
+        api,
+        studentBody(in5A, {
+          bFormNo: '3520212345671',
+          guardian: {
+            fatherName: 'Ahmed Raza',
+            relation: 'FATHER',
+            phone: '0345-1112233',
+            fatherCnic: '35202 1234567 1',
+          },
+          admissionFees: {
+            tuitionFee: 2500,
+            admissionFee: 5000,
+            otherFee: 1200,
+            otherFeeLabel: 'Books and uniform',
+          },
+        }),
+      );
+      expect(res.status).toBe(201);
+      expect(res.body.data.voucher.lines).toEqual([
+        expect.objectContaining({ code: 'TUITION', amount: 2500 }),
+        expect.objectContaining({ code: 'ADMISSION', amount: 5000 }),
+        expect.objectContaining({ code: 'OTHER', label: 'Books and uniform', amount: 1200 }),
+      ]);
+      expect(res.body.data.voucher.totalAmount).toBe(8700);
+      expect(res.body.data.student.bFormNo).toBe('3520212345671');
+
+      // No name given: "Other Fees".
+      const plain = await as(adminTokens).post(
+        api,
+        studentBody(in5A, { admissionFees: { tuitionFee: 0, admissionFee: 0, otherFee: 300 } }),
+      );
+      expect(plain.body.data.voucher.lines).toEqual([
+        expect.objectContaining({ code: 'OTHER', label: 'Other Fees', amount: 300 }),
+      ]);
+    });
+
     it('Staff cannot admit students', async () => {
       expect((await as(staffTokens).post(api, studentBody(in5A))).status).toBe(403);
     });

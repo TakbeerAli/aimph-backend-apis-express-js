@@ -296,7 +296,12 @@ export async function createAdmissionVoucher(
   currentSession: AcademicSessionDoc,
   session: ClientSession,
   /** Amounts the Admin set on the Add Student form instead of the fee structure's. */
-  override?: { tuitionFee: number; admissionFee: number },
+  override?: {
+    tuitionFee: number;
+    admissionFee: number;
+    otherFee?: number;
+    otherFeeLabel?: string;
+  },
 ): Promise<VoucherDoc | null> {
   const fee = await FeeStructure.findOne({
     sessionId: currentSession._id,
@@ -318,10 +323,22 @@ export async function createAdmissionVoucher(
   const { live, count } = await existingForMonth([student._id], feeMonth, session);
   if (live.has(student._id)) return null;
 
-  const voucherLines = lines([
-    ['TUITION', override?.tuitionFee ?? fee.tuitionFee],
-    ['ADMISSION', override?.admissionFee ?? fee.admissionFee],
-  ]);
+  const voucherLines = [
+    ...lines([
+      ['TUITION', override?.tuitionFee ?? fee.tuitionFee],
+      ['ADMISSION', override?.admissionFee ?? fee.admissionFee],
+    ]),
+    // Extra fees the Admin added on the form, with their own name.
+    ...(override?.otherFee
+      ? [
+          {
+            code: 'OTHER' as const,
+            label: override.otherFeeLabel ?? LINE_LABELS.OTHER,
+            amount: override.otherFee,
+          },
+        ]
+      : []),
+  ];
   if (voucherLines.length === 0) return null;
 
   const settings = await getSettings(session);
