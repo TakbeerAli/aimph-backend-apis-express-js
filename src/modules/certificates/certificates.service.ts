@@ -74,6 +74,7 @@ async function studentDetails(
     religion: student.religion || null,
     nationality: student.nationality || null,
     placeOfBirth: student.placeOfBirth || null,
+    address: student.address || null,
     admissionDate: toYmd(student.admissionDate),
     admissionClassName: (admissionClassId && classById.get(admissionClassId)?.name) || null,
     currentOrLastClassName: currentClass?.name ?? null,

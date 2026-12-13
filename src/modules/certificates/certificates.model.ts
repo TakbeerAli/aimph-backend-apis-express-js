@@ -27,6 +27,8 @@ export interface CertificateSnapshot {
     religion: string | null;
     nationality: string | null;
     placeOfBirth: string | null;
+    /** Home address (printed on the Leaving Certificate). */
+    address?: string | null;
     admissionDate: string;
     admissionClassName: string | null;
     currentOrLastClassName: string | null;
