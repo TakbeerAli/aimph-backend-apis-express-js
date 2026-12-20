@@ -51,7 +51,13 @@ export type AuditAction =
   | 'ATTENDANCE_CONFLICT'
   | 'PARENT_ACCOUNT_CREATE'
   | 'PARENT_ACCOUNT_LINK'
-  | 'STUDENT_PHOTO_CHANGE';
+  | 'STUDENT_PHOTO_CHANGE'
+  | 'LEDGER_ENTRY_CREATE'
+  | 'LEDGER_ENTRY_UPDATE'
+  | 'LEDGER_ENTRY_DELETE'
+  | 'VISITOR_CREATE'
+  | 'VISITOR_UPDATE'
+  | 'VISITOR_DELETE';
 
 export interface AuditEntry {
   action: AuditAction;

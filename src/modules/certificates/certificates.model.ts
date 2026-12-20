@@ -3,11 +3,10 @@ import { newId } from '../../common/utils/ids.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 
 /**
- * EXP: experience letter for staff (not a student). DOB is no longer issued; old ones can still
- * be viewed and reprinted.
+ * EXP: experience letter for staff (not a student). DOB: Date of Birth (birth) certificate.
  */
 export const CERTIFICATE_TYPES = ['SLC', 'CC', 'BF', 'DOB', 'EXP'] as const;
-export const ISSUABLE_TYPES = ['SLC', 'CC', 'BF', 'EXP'] as const;
+export const ISSUABLE_TYPES = ['SLC', 'CC', 'BF', 'DOB', 'EXP'] as const;
 export const CERTIFICATE_STATUSES = ['ISSUED', 'CANCELLED'] as const;
 export const CONDUCTS = ['EXCELLENT', 'VERY_GOOD', 'GOOD', 'SATISFACTORY'] as const;
 

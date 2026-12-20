@@ -307,12 +307,17 @@ describe('certificates: check and issue', () => {
       'Ali Raza is withdrawn. A Bonafide Certificate is only for current students.',
     );
 
-    // Character certificates are allowed for withdrawn students; Date of Birth is no longer
-    // issued at all.
+    // Character and Date of Birth certificates are allowed for withdrawn students.
     expect(
       (await issue({ type: 'CC', studentId: student._id, form: { conduct: 'GOOD' } })).status,
     ).toBe(201);
-    expect((await issue({ type: 'DOB', studentId: student._id })).status).toBe(400);
+    const dob = await issue({
+      type: 'DOB',
+      studentId: student._id,
+      form: { fields: { dateOfBirth: '1st January 2015' } },
+    });
+    expect(dob.status).toBe(201);
+    expect(dob.body.data.snapshot.fields).toEqual({ dateOfBirth: '1st January 2015' });
   });
 
   it('keeps every printed line the Admin edited, and issues experience letters for staff', async () => {

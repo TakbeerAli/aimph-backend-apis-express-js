@@ -29,6 +29,9 @@ import { teachersRouter, usersRouter } from './modules/users/users.routes.js';
 import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { attendanceRouter } from './modules/attendance/attendance.routes.js';
 import { parentRouter } from './modules/parents/parents.routes.js';
+import { complaintsRouter } from './modules/complaints/complaints.routes.js';
+import { expensesRouter } from './modules/expenses/expenses.routes.js';
+import { visitorsRouter } from './modules/visitors/visitors.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -83,6 +86,9 @@ export function createApp(): Express {
   api.use('/sync', ...authed, syncRouter);
   api.use('/setup', ...authed, setupRouter);
   api.use('/certificates', ...authed, certificatesRouter);
+  api.use('/complaints', ...authed, complaintsRouter);
+  api.use('/expenses', ...authed, expensesRouter);
+  api.use('/visitors', ...authed, visitorsRouter);
   api.use('/parent', ...parentOnly, parentRouter);
   app.use('/api/v1', api);
 

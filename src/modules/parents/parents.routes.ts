@@ -5,11 +5,15 @@ import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
 import { monthQuery } from '../attendance/attendance.schemas.js';
 import { childAttendance, childFees, listChildren } from './parents.service.js';
+import { parentComplaintsRouter } from '../complaints/complaints.routes.js';
 
 const childParams = z.object({ id: z.string().min(1).max(64) });
 
-// Mounted behind requireAuth + requireRole('PARENT') in app.ts. Read-only.
+// Mounted behind requireAuth + requireRole('PARENT') in app.ts.
 export const parentRouter = Router();
+
+// A parent's complaints (they can write to the school, so not read-only).
+parentRouter.use('/complaints', parentComplaintsRouter);
 
 parentRouter.get('/children', async (req: Request, res: Response) => {
   sendData(res, await listChildren(authUser(req)));

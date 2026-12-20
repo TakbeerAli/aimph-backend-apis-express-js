@@ -5,6 +5,7 @@ import { singleImage } from '../../common/middleware/upload.js';
 import { sendData } from '../../common/respond.js';
 import { parentAccountStatus, setUpParentAccount } from '../parents/parents.service.js';
 import { setStudentPhoto } from './students.photo.js';
+import { studentRecord } from './students.record.js';
 import { validate } from '../../common/middleware/validate.js';
 import * as controller from './students.controller.js';
 import {
@@ -32,6 +33,15 @@ studentsRouter.post(
 );
 studentsRouter.post('/promote', admin, validate({ body: promoteBody }), controller.promote);
 studentsRouter.get('/:id', validate({ params: studentIdParams }), controller.get);
+/** School Records: the full record of one student (also after they left). Admin only. */
+studentsRouter.get(
+  '/:id/record',
+  admin,
+  validate({ params: studentIdParams }),
+  async (req: Request<{ id: string }>, res: Response) => {
+    sendData(res, await studentRecord(req.params.id));
+  },
+);
 studentsRouter.get(
   '/:id/fee-history',
   validate({ params: studentIdParams }),

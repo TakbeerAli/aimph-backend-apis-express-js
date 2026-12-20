@@ -58,13 +58,12 @@ export const FORM_SCHEMAS = {
 } satisfies Record<CertificateType, z.ZodType>;
 
 export const checkCertificateBody = z.object({
-  type: z.enum(['SLC', 'CC', 'BF'] as const),
+  type: z.enum(['SLC', 'CC', 'BF', 'DOB'] as const),
   studentId: id,
 });
 
 export const issueCertificateBody = z
   .object({
-    // Date of Birth certificates are no longer issued.
     type: z.enum(ISSUABLE_TYPES),
     /** Not used for an experience letter (EXP). */
     studentId: id.optional(),

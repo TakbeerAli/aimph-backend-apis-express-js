@@ -14,6 +14,24 @@ import {
   statusQuery,
 } from '../modules/attendance/attendance.schemas.js';
 import { z } from 'zod';
+import {
+  createComplaintBody,
+  listComplaintsQuery,
+  replyBody,
+  staffReplyBody,
+  statusBody,
+} from '../modules/complaints/complaints.schemas.js';
+import {
+  createEntryBody,
+  monthEntriesQuery,
+  updateEntryBody,
+  yearSummaryQuery,
+} from '../modules/expenses/expenses.schemas.js';
+import {
+  createVisitorBody,
+  listVisitorsQuery,
+  updateVisitorBody,
+} from '../modules/visitors/visitors.schemas.js';
 import { changePasswordBody, loginBody, refreshBody } from '../modules/auth/auth.schemas.js';
 import {
   addSectionBody,
@@ -405,6 +423,46 @@ const routes: Route[] = [
   r('post', '/students/{id}/photo', 'Students', 'Upload the student photo', 'admin', {
     upload: true,
   }),
+  r('get', '/students/{id}/record', 'Students', 'Full school record of a student', 'admin'),
+  r('get', '/complaints', 'Complaints', 'Complaints (teachers: their sections)', 'any', {
+    query: listComplaintsQuery,
+  }),
+  r('get', '/complaints/{id}', 'Complaints', 'One complaint with its replies', 'any'),
+  r('post', '/complaints/{id}/replies', 'Complaints', 'Reply (and optionally set status)', 'any', {
+    body: staffReplyBody,
+  }),
+  r('patch', '/complaints/{id}/status', 'Complaints', 'Change the status', 'any', {
+    body: statusBody,
+  }),
+  r('get', '/parent/complaints', 'Parents', "The parent's complaints", 'parent', {
+    query: listComplaintsQuery,
+  }),
+  r('post', '/parent/complaints', 'Parents', 'Write a complaint about a child', 'parent', {
+    body: createComplaintBody,
+  }),
+  r('get', '/parent/complaints/{id}', 'Parents', 'One complaint with replies', 'parent'),
+  r('post', '/parent/complaints/{id}/replies', 'Parents', 'Add to a complaint', 'parent', {
+    body: replyBody,
+  }),
+  r('get', '/expenses', 'Income & Expense', 'Entries and totals of a month', 'admin', {
+    query: monthEntriesQuery,
+  }),
+  r('get', '/expenses/summary', 'Income & Expense', 'Month-by-month totals of a year', 'admin', {
+    query: yearSummaryQuery,
+  }),
+  r('post', '/expenses', 'Income & Expense', 'Add income or expense', 'admin', {
+    body: createEntryBody,
+  }),
+  r('patch', '/expenses/{id}', 'Income & Expense', 'Edit an entry', 'admin', {
+    body: updateEntryBody,
+  }),
+  r('delete', '/expenses/{id}', 'Income & Expense', 'Delete an entry', 'admin'),
+  r('get', '/visitors', 'Visitors', 'Visits of a month (search with q)', 'admin', {
+    query: listVisitorsQuery,
+  }),
+  r('post', '/visitors', 'Visitors', 'Record a visit', 'admin', { body: createVisitorBody }),
+  r('patch', '/visitors/{id}', 'Visitors', 'Edit a visit', 'admin', { body: updateVisitorBody }),
+  r('delete', '/visitors/{id}', 'Visitors', 'Delete a visit', 'admin'),
   r('get', '/parent/children', 'Parents', 'The children on this family login', 'parent'),
   r('get', '/parent/children/{id}/fees', 'Parents', 'Vouchers and receipts of a child', 'parent'),
   r(
