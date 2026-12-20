@@ -365,7 +365,9 @@ describe('vouchers', () => {
       expect((await as(staffTokens).get(`${api}/${dec._id}`)).body.data.voucherNo).toBe(
         'AMPH-2612-1001',
       );
-      expect((await as(staffTokens).get(`${api}/by-no/amph-2612-1001`)).body.data._id).toBe(dec._id);
+      expect((await as(staffTokens).get(`${api}/by-no/amph-2612-1001`)).body.data._id).toBe(
+        dec._id,
+      );
       expect((await as(staffTokens).get(`${api}/by-no/AMPH-0000-1`)).status).toBe(404);
     });
 

@@ -32,6 +32,12 @@ import { parentRouter } from './modules/parents/parents.routes.js';
 import { complaintsRouter } from './modules/complaints/complaints.routes.js';
 import { expensesRouter } from './modules/expenses/expenses.routes.js';
 import { visitorsRouter } from './modules/visitors/visitors.routes.js';
+import {
+  classSubjectsRouter,
+  examsRouter,
+  resultSettingsRouter,
+  subjectsRouter,
+} from './modules/results/results.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -89,6 +95,10 @@ export function createApp(): Express {
   api.use('/complaints', ...authed, complaintsRouter);
   api.use('/expenses', ...authed, expensesRouter);
   api.use('/visitors', ...authed, visitorsRouter);
+  api.use('/result-settings', ...authed, resultSettingsRouter);
+  api.use('/subjects', ...authed, subjectsRouter);
+  api.use('/class-subjects', ...authed, classSubjectsRouter);
+  api.use('/exams', ...authed, examsRouter);
   api.use('/parent', ...parentOnly, parentRouter);
   app.use('/api/v1', api);
 

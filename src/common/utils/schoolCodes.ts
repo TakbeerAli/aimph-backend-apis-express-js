@@ -1,11 +1,13 @@
 /**
- * The school's short form (Al-Mahdi Public High School). Admission numbers are stored as plain
- * numbers (1046) and shown as AMPH-1046; voucher numbers start with it too (AMPH-2612-1046).
+ * The school's short forms. Admission numbers are stored as plain numbers (1046) given in
+ * order by the server, and shown as APS&C-1046 (they were AMPH-1046 before). Voucher
+ * numbers keep the old code (AMPH-2612-1046).
  */
 export const SCHOOL_CODE = 'AMPH';
+export const ADMISSION_PREFIX = 'APS&C';
 
-export const formatAdmissionNo = (no: number): string => `${SCHOOL_CODE}-${no}`;
+export const formatAdmissionNo = (no: number): string => `${ADMISSION_PREFIX}-${no}`;
 
-/** "AMPH-1046", "amph1046" or "1046" → "1046", so searches work with or without the code. */
+/** "APS&C-1046", "AMPH-1046", "amph1046" or "1046" → "1046", for searches. */
 export const stripSchoolCode = (text: string): string =>
-  text.trim().replace(new RegExp(`^${SCHOOL_CODE}-?`, 'i'), '');
+  text.trim().replace(/^(aps&c|amph)-?/i, '');

@@ -15,7 +15,7 @@ import { parseArgs } from 'node:util';
 import mongoose from 'mongoose';
 import { env, isProduction } from '../src/config/env.js';
 import { writeAudit } from '../src/common/audit.js';
-import type { AuthUser } from '../src/common/middleware/auth.js';
+import { staticScopes, type AuthUser } from '../src/common/middleware/auth.js';
 import { currentFeeMonth } from '../src/common/utils/dates.js';
 import { newId } from '../src/common/utils/ids.js';
 import { connectDb, disconnectDb } from '../src/db/connect.js';
@@ -190,6 +190,7 @@ const asAuthUser = (u: UserDoc): AuthUser => ({
   deviceCode: u.deviceCode,
   assignedSectionIds: u.assignedSectionIds,
   studentIds: u.studentIds,
+  ...staticScopes(u),
 });
 
 const phone = () =>
@@ -357,6 +358,7 @@ async function main(): Promise<void> {
         username: 'teacher1',
         password: passwords.teacher1,
         assignedSectionIds: sectionsOf(classes.slice(0, 7)),
+        permissions: [],
       }),
     );
     const staff2 = asAuthUser(
@@ -365,6 +367,7 @@ async function main(): Promise<void> {
         username: 'teacher2',
         password: passwords.teacher2,
         assignedSectionIds: sectionsOf(classes.slice(7)),
+        permissions: [],
       }),
     );
     const collectorFor = (sectionId: string) =>

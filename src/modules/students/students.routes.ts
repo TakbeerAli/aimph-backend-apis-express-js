@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { requirePermission } from '../../common/permissions.js';
 import { z } from 'zod';
 import { authUser, requireRole } from '../../common/middleware/auth.js';
 import { singleImage } from '../../common/middleware/upload.js';
@@ -24,7 +25,9 @@ export const studentsRouter = Router();
 const admin = requireRole('ADMIN');
 
 studentsRouter.get('/', validate({ query: listStudentsQuery }), controller.list);
-studentsRouter.post('/', admin, validate({ body: admitStudentBody }), controller.admit);
+// Admission permission: admit students and edit their details (photo too).
+const admission = requirePermission('ADMISSION');
+studentsRouter.post('/', admission, validate({ body: admitStudentBody }), controller.admit);
 studentsRouter.post(
   '/import',
   admin,
@@ -49,7 +52,7 @@ studentsRouter.get(
 );
 studentsRouter.patch(
   '/:id',
-  admin,
+  admission,
   validate({ params: studentIdParams, body: updateStudentBody }),
   controller.update,
 );
@@ -92,7 +95,7 @@ studentsRouter.post(
 /** Multipart field "file": PNG or JPG under 2 MB. */
 studentsRouter.post(
   '/:id/photo',
-  admin,
+  admission,
   validate({ params: studentIdParams }),
   singleImage,
   async (req: Request<{ id: string }>, res: Response) => {

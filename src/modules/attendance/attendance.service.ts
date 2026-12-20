@@ -1,4 +1,5 @@
 import type { ClientSession } from 'mongoose';
+import { inScope } from '../../common/permissions.js';
 import { writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
@@ -44,9 +45,10 @@ export async function findSection(
   return { classId: cls._id, sectionId, label: `${cls.shortName ?? cls.name}-${section.name}` };
 }
 
-/** Teachers work only with their own sections; Admin with all. */
+/** Teachers work only with their own sections and the classes the Admin gave them. */
 export function assertOwnSection(user: AuthUser, sectionId: string): void {
-  if (user.role === 'TEACHER' && !user.assignedSectionIds.includes(sectionId)) {
+  // Parents reach here only for their own child (checked by the parent routes).
+  if (user.role === 'TEACHER' && !inScope(user.attendanceScope, sectionId)) {
     throw new AppError('SECTION_NOT_ASSIGNED', 'This section is not one of yours.');
   }
 }

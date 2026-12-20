@@ -12,6 +12,7 @@ export type AuditAction =
   | 'TEACHER_CREATE'
   | 'TEACHER_UPDATE'
   | 'SECTIONS_ASSIGN'
+  | 'PERMISSIONS_ASSIGN'
   | 'SETTINGS_UPDATE'
   | 'SESSION_CREATE'
   | 'SESSION_SET_CURRENT'
@@ -57,7 +58,18 @@ export type AuditAction =
   | 'LEDGER_ENTRY_DELETE'
   | 'VISITOR_CREATE'
   | 'VISITOR_UPDATE'
-  | 'VISITOR_DELETE';
+  | 'VISITOR_DELETE'
+  | 'EXAM_CREATE'
+  | 'EXAM_UPDATE'
+  | 'EXAM_DELETE'
+  | 'EXAM_OPEN'
+  | 'EXAM_LOCK'
+  | 'EXAM_REOPEN'
+  | 'EXAM_PUBLISH'
+  | 'MARK_CORRECTION'
+  | 'SUBJECT_CHANGE'
+  | 'CLASS_SUBJECTS_CHANGE'
+  | 'RESULT_SETTINGS_UPDATE';
 
 export interface AuditEntry {
   action: AuditAction;

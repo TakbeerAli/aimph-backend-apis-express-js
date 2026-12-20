@@ -1,7 +1,8 @@
 import type { ClientSession } from 'mongoose';
 import { diffFields, writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
-import type { AuthUser } from '../../common/middleware/auth.js';
+import { userScopes, type AuthUser } from '../../common/middleware/auth.js';
+import type { PermissionGrant } from '../../common/permissions.js';
 import {
   pageResult,
   skipFor,
@@ -26,10 +27,7 @@ const STAFF = { role: { $ne: 'PARENT' as const } };
 export async function listUsers(query: ListUsersQuery): Promise<PageResult<UserDoc>> {
   const [items, total] = await Promise.all([
     // Parent logins are managed from each student's profile, not the staff list.
-    User.find(STAFF)
-      .sort(toMongoSort(query.sort))
-      .skip(skipFor(query))
-      .limit(query.limit),
+    User.find(STAFF).sort(toMongoSort(query.sort)).skip(skipFor(query)).limit(query.limit),
     User.countDocuments(STAFF),
   ]);
   return pageResult(items, total, query);
@@ -101,6 +99,38 @@ async function assertSectionsFree(
 
 /* ---------- Teachers ---------- */
 
+/** Every class named in the permissions must exist. */
+async function assertClassesExist(grants: PermissionGrant[], session: ClientSession) {
+  const ids = [...new Set(grants.flatMap((g) => g.classIds))];
+  if (ids.length === 0) return;
+  const found = await SchoolClass.countDocuments({ _id: { $in: ids } }).session(session);
+  if (found !== ids.length) {
+    throw new AppError('VALIDATION_ERROR', 'A chosen class does not exist.');
+  }
+}
+
+/**
+ * The sections whose students a teacher's phone keeps: their own sections plus the classes
+ * of their attendance and fee permissions (every section when one is for all classes).
+ */
+async function phoneSections(user: {
+  role: AuthUser['role'];
+  assignedSectionIds: string[];
+  permissions: PermissionGrant[];
+}): Promise<string[]> {
+  const { studentScope } = await userScopes(user);
+  if (!studentScope.all) return studentScope.sectionIds;
+  const classes = await SchoolClass.find({}, { sections: 1 }).lean();
+  return classes.flatMap((c) => c.sections.map((sec) => sec._id));
+}
+
+/** A plain copy of a role (no Mongoose internals), for audit records. */
+const plainGrant = (g: PermissionGrant): PermissionGrant => ({
+  key: g.key,
+  allClasses: g.allClasses,
+  classIds: [...g.classIds],
+});
+
 export interface TeacherList {
   items: UserDoc[];
   /** Active sections no active teacher has: only the Admin can collect or mark there. */
@@ -129,6 +159,7 @@ export async function createTeacher(admin: AuthUser, input: CreateTeacherInput):
   return withTransaction(async (session) => {
     await assertSectionsExist(input.assignedSectionIds, session);
     await assertSectionsFree(input.assignedSectionIds, null, session);
+    await assertClassesExist(input.permissions, session);
     const [user] = await User.create(
       [
         {
@@ -139,6 +170,7 @@ export async function createTeacher(admin: AuthUser, input: CreateTeacherInput):
           deviceCode: await nextTeacherCode(session),
           phone: input.phone ?? null,
           assignedSectionIds: input.assignedSectionIds,
+          permissions: input.permissions,
           // The Admin chose this password, so the teacher replaces it at first sign-in.
           mustChangePassword: true,
           createdBy: admin.id,
@@ -158,6 +190,7 @@ export async function createTeacher(admin: AuthUser, input: CreateTeacherInput):
         role: user.role,
         deviceCode: user.deviceCode,
         assignedSectionIds: user.assignedSectionIds,
+        permissions: user.permissions,
       },
     });
     return user;
@@ -174,9 +207,10 @@ export async function updateTeacher(
   }
   return withTransaction(async (session) => {
     const user = await findUserOrThrow(id, session);
-    if (input.assignedSectionIds && user.role !== 'TEACHER') {
-      throw new AppError('VALIDATION_ERROR', 'Only teachers have sections.');
+    if ((input.assignedSectionIds || input.permissions) && user.role !== 'TEACHER') {
+      throw new AppError('VALIDATION_ERROR', 'Only teachers have sections and permissions.');
     }
+    if (input.permissions) await assertClassesExist(input.permissions, session);
     const sections = input.assignedSectionIds ?? user.assignedSectionIds;
     if (input.assignedSectionIds) {
       await assertSectionsExist(input.assignedSectionIds, session);
@@ -192,17 +226,28 @@ export async function updateTeacher(
       isActive: user.isActive,
       phone: user.phone,
       assignedSectionIds: [...user.assignedSectionIds],
+      permissions: user.permissions.map(plainGrant),
     };
 
-    if (input.assignedSectionIds) {
-      const added = sections.filter((s) => !before.assignedSectionIds.includes(s));
-      const removed = before.assignedSectionIds.filter((s) => !sections.includes(s));
+    if (input.assignedSectionIds || input.permissions) {
+      // The teacher's phone keeps the students of these sections: tell it what changed.
+      const permissionsAfter = input.permissions ?? before.permissions;
+      const [had, has] = await Promise.all([
+        phoneSections({ role: user.role, ...before }),
+        phoneSections({
+          role: user.role,
+          assignedSectionIds: sections,
+          permissions: permissionsAfter,
+        }),
+      ]);
+      const added = has.filter((s) => !had.includes(s));
+      const removed = had.filter((s) => !has.includes(s));
       if (added.length > 0 || removed.length > 0) {
         // A number between the phone's last pull and this change, so the next pull sees it.
         const seq = await allocateSyncSeq(1, session);
         if (added.length > 0) user.sectionsAddedSeq = seq;
         user.revokedSections = [
-          ...user.revokedSections.filter((r) => !sections.includes(r.sectionId)),
+          ...user.revokedSections.filter((r) => !has.includes(r.sectionId)),
           ...removed.map((sectionId) => ({ sectionId, seq })),
         ].slice(-100);
       }
@@ -213,6 +258,7 @@ export async function updateTeacher(
       ...(input.isActive !== undefined && { isActive: input.isActive }),
       ...(input.phone !== undefined && { phone: input.phone }),
       ...(input.assignedSectionIds && { assignedSectionIds: input.assignedSectionIds }),
+      ...(input.permissions && { permissions: input.permissions }),
     });
     // A deactivated user is logged out everywhere.
     if (input.isActive === false) user.refreshTokenHash = null;
@@ -223,11 +269,18 @@ export async function updateTeacher(
       isActive: user.isActive,
       phone: user.phone,
       assignedSectionIds: [...user.assignedSectionIds],
+      permissions: user.permissions.map(plainGrant),
     };
     const sectionsChanged =
       JSON.stringify(before.assignedSectionIds) !== JSON.stringify(after.assignedSectionIds);
+    const permissionsChanged =
+      JSON.stringify(before.permissions) !== JSON.stringify(after.permissions);
     await writeAudit(session, {
-      action: sectionsChanged ? 'SECTIONS_ASSIGN' : 'TEACHER_UPDATE',
+      action: sectionsChanged
+        ? 'SECTIONS_ASSIGN'
+        : permissionsChanged
+          ? 'PERMISSIONS_ASSIGN'
+          : 'TEACHER_UPDATE',
       userId: admin.id,
       entity: 'user',
       entityId: user._id,

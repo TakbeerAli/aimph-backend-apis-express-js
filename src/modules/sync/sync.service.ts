@@ -1,4 +1,5 @@
 import mongoose, { type mongo } from 'mongoose';
+import { hasPermission, inScope } from '../../common/permissions.js';
 import { z } from 'zod';
 import { AppError, type ErrorCode } from '../../common/errors.js';
 import { logger } from '../../common/logger.js';
@@ -10,6 +11,8 @@ import { createPayment } from '../payments/payments.service.js';
 import { admitStudentBody, updateStudentBody } from '../students/students.schemas.js';
 import { admitStudent, updateStudent } from '../students/students.service.js';
 import { User } from '../users/users.model.js';
+import { saveMarkPayload, saveNotePayload } from '../results/results.schemas.js';
+import { saveMarkFromSync, saveNoteFromSync } from '../results/results.service.js';
 import {
   SYNC_OPERATION_TYPES,
   updateStudentPayload,
@@ -30,8 +33,11 @@ export interface SyncResult {
   record?: unknown;
 }
 
-/** Admin only: student operations come from the Admin phone. Payments come from any phone. */
-const ADMIN_ONLY: SyncOperationType[] = ['CREATE_STUDENT', 'UPDATE_STUDENT'];
+/**
+ * Student operations come from the Admin phone, or a teacher with the admission permission.
+ * Payments come from any phone.
+ */
+const ADMISSION_ONLY: SyncOperationType[] = ['CREATE_STUDENT', 'UPDATE_STUDENT'];
 
 const isOperationType = (type: string): type is SyncOperationType =>
   (SYNC_OPERATION_TYPES as readonly string[]).includes(type);
@@ -41,7 +47,7 @@ async function applyOperation(user: AuthUser, op: SyncOperation): Promise<SyncRe
   if (!isOperationType(op.type)) {
     throw new AppError('VALIDATION_ERROR', `Unknown operation type ${op.type}.`);
   }
-  if (ADMIN_ONLY.includes(op.type) && user.role !== 'ADMIN') {
+  if (ADMISSION_ONLY.includes(op.type) && !hasPermission(user, 'ADMISSION')) {
     throw new AppError('FORBIDDEN', 'Only the Admin can change students.');
   }
 
@@ -84,6 +90,17 @@ async function applyOperation(user: AuthUser, op: SyncOperation): Promise<SyncRe
               : 'APPLIED',
         record: sheet.toJSON(),
       };
+    }
+    case 'SAVE_MARK': {
+      // One mark entered offline. Idempotent by (exam, student, subject).
+      const { examId, ...item } = saveMarkPayload.parse(op.payload);
+      const { mark, duplicate } = await saveMarkFromSync(user, examId, item);
+      return { opId: op.opId, status: duplicate ? 'DUPLICATE' : 'APPLIED', record: mark.toJSON() };
+    }
+    case 'SAVE_EXAM_NOTE': {
+      const { examId, ...item } = saveNotePayload.parse(op.payload);
+      const note = await saveNoteFromSync(user, examId, item);
+      return { opId: op.opId, status: 'APPLIED', record: note.toJSON() };
     }
     case 'UPDATE_STUDENT': {
       // A stale version is rejected with the server copy; the Admin re-applies the edit.
@@ -159,6 +176,12 @@ const PULLED = [
   'certificates',
   'calendar_events',
   'attendance_sheets',
+  'subjects',
+  'class_subjects',
+  'exams',
+  'marks',
+  'exam_student_notes',
+  'exam_results',
 ] as const;
 type PulledCollection = (typeof PULLED)[number];
 
@@ -193,8 +216,9 @@ function sources(user: AuthUser): {
   filter: mongo.Filter<PulledDoc>;
   projection?: Record<string, 0>;
 }[] {
-  const teacher = user.role === 'TEACHER';
-  const mine = { $in: user.assignedSectionIds };
+  // A teacher's own sections plus the classes the Admin gave them (all, for some permissions).
+  const teacher = user.role === 'TEACHER' && !user.studentScope.all;
+  const mine = { $in: user.studentScope.sectionIds };
   const all: {
     name: PulledCollection;
     filter: mongo.Filter<PulledDoc>;
@@ -241,8 +265,19 @@ function sources(user: AuthUser): {
     { name: 'calendar_events', filter: {} },
     // Teacher: only their own sections' sheets.
     { name: 'attendance_sheets', filter: teacher ? { sectionId: mine } : {} },
+    // Results: exam set-up goes to everyone; marks, notes and results only for the
+    // teacher's own (assigned) sections.
+    { name: 'subjects', filter: {} },
+    { name: 'class_subjects', filter: {} },
+    { name: 'exams', filter: {} },
+    ...(['marks', 'exam_student_notes', 'exam_results'] as const).map((name) => ({
+      name,
+      filter: user.role === 'TEACHER' ? { sectionId: { $in: user.assignedSectionIds } } : {},
+    })),
   ];
-  return user.role === 'ADMIN' ? all : all.filter((source) => source.name !== 'certificates');
+  return hasPermission(user, 'CERTIFICATES')
+    ? all
+    : all.filter((source) => source.name !== 'certificates');
 }
 
 /** Teacher only: sections removed or added since the phone's last pull. */
@@ -255,7 +290,7 @@ async function sectionChanges(
   }
   const record = await User.findById(user.id, { sectionsAddedSeq: 1, revokedSections: 1 }).lean();
   const revoked = (record?.revokedSections ?? [])
-    .filter((r) => r.seq > since && !user.assignedSectionIds.includes(r.sectionId))
+    .filter((r) => r.seq > since && !inScope(user.studentScope, r.sectionId))
     .map((r) => r.sectionId);
   return {
     revokedSectionIds: [...new Set(revoked)],

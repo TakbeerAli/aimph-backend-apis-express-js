@@ -1,6 +1,16 @@
 import type { Request, RequestHandler } from 'express';
 import { AppError } from '../errors.js';
+import {
+  FULL_SCOPE,
+  scopeFor,
+  unionScope,
+  type ClassSections,
+  type Permission,
+  type PermissionGrant,
+  type SectionScope,
+} from '../permissions.js';
 import { verifyAccessToken } from '../../modules/auth/tokens.js';
+import { SchoolClass } from '../../modules/classes/classes.model.js';
 import { User, type Role } from '../../modules/users/users.model.js';
 
 export interface AuthUser {
@@ -9,9 +19,21 @@ export interface AuthUser {
   fullName: string;
   role: Role;
   deviceCode: string;
+  /** Teacher: their own class-sections (class teacher). */
   assignedSectionIds: string[];
   /** Parent: the children this login may see. */
   studentIds: string[];
+  /** Teacher: the permissions the Admin gave them (the Admin has all of them anyway). */
+  permissions: Permission[];
+  /** Sections this user may mark attendance for (own sections + given classes). */
+  attendanceScope: SectionScope;
+  /** Sections this user may collect fees for (own sections + given classes). */
+  feeScope: SectionScope;
+  /**
+   * Students they may look up and keep on their phone: attendanceScope and feeScope together,
+   * or every student with the visitor, admission or certificate permission.
+   */
+  studentScope: SectionScope;
 }
 
 declare module 'express-serve-static-core' {
@@ -20,9 +42,87 @@ declare module 'express-serve-static-core' {
   }
 }
 
+const NO_SCOPE: SectionScope = { all: false, sectionIds: [] };
+
+/** Section ids of the classes named in a teacher's permissions (one query, only when needed). */
+async function sectionsOfClasses(grants: PermissionGrant[]): Promise<ClassSections> {
+  const classIds = [...new Set(grants.flatMap((g) => (g.allClasses ? [] : g.classIds)))];
+  if (classIds.length === 0) return new Map();
+  const classes = await SchoolClass.find({ _id: { $in: classIds } }, { sections: 1 }).lean();
+  return new Map(classes.map((c) => [c._id, c.sections.map((s) => s._id)]));
+}
+
+/** The scopes for a user: everything for the Admin, nothing for a parent. */
+export async function userScopes(user: {
+  role: Role;
+  assignedSectionIds: string[];
+  permissions?: PermissionGrant[];
+}): Promise<Pick<AuthUser, 'permissions' | 'attendanceScope' | 'feeScope' | 'studentScope'>> {
+  if (user.role === 'ADMIN') {
+    return {
+      permissions: [],
+      attendanceScope: FULL_SCOPE,
+      feeScope: FULL_SCOPE,
+      studentScope: FULL_SCOPE,
+    };
+  }
+  if (user.role !== 'TEACHER') {
+    return {
+      permissions: [],
+      attendanceScope: NO_SCOPE,
+      feeScope: NO_SCOPE,
+      studentScope: NO_SCOPE,
+    };
+  }
+  const grants = user.permissions ?? [];
+  const classSections = await sectionsOfClasses(grants);
+  const attendanceScope = scopeFor('ATTENDANCE', user.assignedSectionIds, grants, classSections);
+  const feeScope = scopeFor('FEES', user.assignedSectionIds, grants, classSections);
+  return {
+    permissions: grants.map((g) => g.key),
+    attendanceScope,
+    feeScope,
+    studentScope: studentScopeFor(grants, attendanceScope, feeScope),
+  };
+}
+
+/** Visitors, admissions and certificates are for any student of the school. */
+const studentScopeFor = (
+  grants: PermissionGrant[],
+  attendanceScope: SectionScope,
+  feeScope: SectionScope,
+): SectionScope =>
+  grants.some((g) => ['VISITORS', 'ADMISSION', 'CERTIFICATES'].includes(g.key))
+    ? FULL_SCOPE
+    : unionScope(attendanceScope, feeScope);
+
 /**
- * Verifies the Bearer access token and loads the user on every request, so role changes
- * and deactivation take effect immediately.
+ * The same scopes without the database, for scripts and tests: classes chosen in a
+ * permission are not turned into sections ("all classes" still is).
+ */
+export function staticScopes(user: {
+  role: Role;
+  assignedSectionIds: string[];
+  permissions?: PermissionGrant[];
+}): Pick<AuthUser, 'permissions' | 'attendanceScope' | 'feeScope' | 'studentScope'> {
+  if (user.role !== 'TEACHER') {
+    const scope = user.role === 'ADMIN' ? FULL_SCOPE : NO_SCOPE;
+    return { permissions: [], attendanceScope: scope, feeScope: scope, studentScope: scope };
+  }
+  const grants = user.permissions ?? [];
+  const attendanceScope = scopeFor('ATTENDANCE', user.assignedSectionIds, grants, new Map());
+  const feeScope = scopeFor('FEES', user.assignedSectionIds, grants, new Map());
+  return {
+    permissions: grants.map((g) => g.key),
+    attendanceScope,
+    feeScope,
+    studentScope: studentScopeFor(grants, attendanceScope, feeScope),
+  };
+}
+
+/**
+ * Verifies the Bearer access token and loads the user on every request, so role and
+ * permission changes and deactivation take effect immediately.
  */
 export const requireAuth: RequestHandler = async (req, _res, next) => {
   const header = req.headers.authorization;
@@ -32,7 +132,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const userId = await verifyAccessToken(header.slice('Bearer '.length));
 
   const user = await User.findById(userId)
-    .select('username fullName role deviceCode assignedSectionIds studentIds isActive')
+    .select('username fullName role deviceCode assignedSectionIds studentIds permissions isActive')
     .lean();
   if (!user?.isActive) {
     throw new AppError('UNAUTHORIZED', 'Your account is not active. Please log in again.');
@@ -46,6 +146,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     deviceCode: user.deviceCode,
     assignedSectionIds: user.assignedSectionIds,
     studentIds: user.studentIds ?? [],
+    ...(await userScopes(user)),
   };
   next();
 };

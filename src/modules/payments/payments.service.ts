@@ -1,4 +1,5 @@
 import type { ClientSession, QueryFilter } from 'mongoose';
+import { inScope } from '../../common/permissions.js';
 import { writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
@@ -153,7 +154,7 @@ async function createInTransaction(
 
   const student = await Student.findById(input.studentId).session(session);
   if (!student) throw new AppError('NOT_FOUND', 'Student not found.');
-  if (user.role === 'TEACHER' && !user.assignedSectionIds.includes(student.current.sectionId)) {
+  if (!inScope(user.feeScope, student.current.sectionId)) {
     throw new AppError('SECTION_NOT_ASSIGNED', 'This student is not in your sections.');
   }
 
@@ -467,9 +468,7 @@ export async function listNeedsReview(): Promise<PaymentDoc[]> {
  * payments for their sections (the same rule the sync pull uses).
  */
 const visibleFor = (user: AuthUser, sectionId: string): QueryFilter<PaymentAttrs> =>
-  user.role === 'ADMIN' || user.assignedSectionIds.includes(sectionId)
-    ? {}
-    : { receivedBy: user.id };
+  inScope(user.feeScope, sectionId) ? {} : { receivedBy: user.id };
 
 /** GET /vouchers/:id: the voucher with the payments applied to it. */
 export async function paymentsForVoucher(
@@ -489,7 +488,7 @@ export async function studentFeeHistory(
 ): Promise<{ vouchers: VoucherDoc[]; payments: PaymentDoc[] }> {
   const student = await Student.findById(studentId, { current: 1 }).lean();
   if (!student) throw new AppError('NOT_FOUND', 'Student not found.');
-  if (user.role === 'TEACHER' && !user.assignedSectionIds.includes(student.current.sectionId)) {
+  if (!inScope(user.feeScope, student.current.sectionId)) {
     throw new AppError('SECTION_NOT_ASSIGNED', 'This student is not in your sections.');
   }
   const [vouchers, payments] = await Promise.all([

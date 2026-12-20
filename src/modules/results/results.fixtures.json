@@ -1,0 +1,4025 @@
+{
+  "about": "Worked example shared by the backend and the app. Regenerate expected only after checking the numbers by hand (results.engine.test.ts tests 1-8).",
+  "input": {
+    "students": [
+      {
+        "studentId": "ali",
+        "studentName": "Ali Raza",
+        "fatherName": "Ahmed Raza",
+        "admissionNo": 1046,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 1
+      },
+      {
+        "studentId": "hamza",
+        "studentName": "Hamza Khan",
+        "fatherName": "Imran Khan",
+        "admissionNo": 1047,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 2
+      },
+      {
+        "studentId": "fatima",
+        "studentName": "Fatima Noor",
+        "fatherName": "Noor Ahmed",
+        "admissionNo": 1048,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 3
+      },
+      {
+        "studentId": "zain",
+        "studentName": "Zain Ali",
+        "fatherName": "Ali Hassan",
+        "admissionNo": 1049,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 4
+      },
+      {
+        "studentId": "sara",
+        "studentName": "Sara Bibi",
+        "fatherName": "Akram Ali",
+        "admissionNo": 1050,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5b",
+        "sectionName": "B",
+        "rollNo": 1
+      }
+    ],
+    "subjectsByClass": {
+      "c5": [
+        {
+          "subjectId": "eng",
+          "name": "English",
+          "nameUrdu": null,
+          "totalMarks": 100,
+          "passMarks": 33,
+          "countInTotal": true,
+          "order": 1
+        },
+        {
+          "subjectId": "urd",
+          "name": "Urdu",
+          "nameUrdu": null,
+          "totalMarks": 100,
+          "passMarks": 33,
+          "countInTotal": true,
+          "order": 2
+        },
+        {
+          "subjectId": "mat",
+          "name": "Maths",
+          "nameUrdu": null,
+          "totalMarks": 100,
+          "passMarks": 33,
+          "countInTotal": true,
+          "order": 3
+        },
+        {
+          "subjectId": "sci",
+          "name": "Science",
+          "nameUrdu": null,
+          "totalMarks": 75,
+          "passMarks": 25,
+          "countInTotal": true,
+          "order": 4
+        },
+        {
+          "subjectId": "isl",
+          "name": "Islamiat",
+          "nameUrdu": null,
+          "totalMarks": 50,
+          "passMarks": 17,
+          "countInTotal": true,
+          "order": 5
+        },
+        {
+          "subjectId": "drw",
+          "name": "Drawing",
+          "nameUrdu": null,
+          "totalMarks": 20,
+          "passMarks": 7,
+          "countInTotal": false,
+          "order": 6
+        }
+      ]
+    },
+    "marks": [
+      {
+        "studentId": "ali",
+        "subjectId": "eng",
+        "status": "ENTERED",
+        "obtained": 78
+      },
+      {
+        "studentId": "ali",
+        "subjectId": "urd",
+        "status": "ENTERED",
+        "obtained": 82
+      },
+      {
+        "studentId": "ali",
+        "subjectId": "mat",
+        "status": "ENTERED",
+        "obtained": 91
+      },
+      {
+        "studentId": "ali",
+        "subjectId": "sci",
+        "status": "ENTERED",
+        "obtained": 60
+      },
+      {
+        "studentId": "ali",
+        "subjectId": "isl",
+        "status": "ENTERED",
+        "obtained": 41
+      },
+      {
+        "studentId": "ali",
+        "subjectId": "drw",
+        "status": "ENTERED",
+        "obtained": 15
+      },
+      {
+        "studentId": "hamza",
+        "subjectId": "eng",
+        "status": "ENTERED",
+        "obtained": 30
+      },
+      {
+        "studentId": "hamza",
+        "subjectId": "urd",
+        "status": "ENTERED",
+        "obtained": 55
+      },
+      {
+        "studentId": "hamza",
+        "subjectId": "mat",
+        "status": "ENTERED",
+        "obtained": 28
+      },
+      {
+        "studentId": "hamza",
+        "subjectId": "sci",
+        "status": "ENTERED",
+        "obtained": 40
+      },
+      {
+        "studentId": "hamza",
+        "subjectId": "isl",
+        "status": "ENTERED",
+        "obtained": 30
+      },
+      {
+        "studentId": "hamza",
+        "subjectId": "drw",
+        "status": "ENTERED",
+        "obtained": 10
+      },
+      {
+        "studentId": "fatima",
+        "subjectId": "eng",
+        "status": "ENTERED",
+        "obtained": 65
+      },
+      {
+        "studentId": "fatima",
+        "subjectId": "urd",
+        "status": "ENTERED",
+        "obtained": 70
+      },
+      {
+        "studentId": "fatima",
+        "subjectId": "mat",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "fatima",
+        "subjectId": "sci",
+        "status": "ENTERED",
+        "obtained": 50
+      },
+      {
+        "studentId": "fatima",
+        "subjectId": "isl",
+        "status": "ENTERED",
+        "obtained": 35
+      },
+      {
+        "studentId": "fatima",
+        "subjectId": "drw",
+        "status": "ENTERED",
+        "obtained": 12
+      },
+      {
+        "studentId": "zain",
+        "subjectId": "eng",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "zain",
+        "subjectId": "urd",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "zain",
+        "subjectId": "mat",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "zain",
+        "subjectId": "sci",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "zain",
+        "subjectId": "isl",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "zain",
+        "subjectId": "drw",
+        "status": "ABSENT",
+        "obtained": null
+      },
+      {
+        "studentId": "sara",
+        "subjectId": "eng",
+        "status": "ENTERED",
+        "obtained": 88
+      },
+      {
+        "studentId": "sara",
+        "subjectId": "urd",
+        "status": "ENTERED",
+        "obtained": 79.5
+      },
+      {
+        "studentId": "sara",
+        "subjectId": "mat",
+        "status": "ENTERED",
+        "obtained": 95
+      },
+      {
+        "studentId": "sara",
+        "subjectId": "sci",
+        "status": "ENTERED",
+        "obtained": 70
+      },
+      {
+        "studentId": "sara",
+        "subjectId": "isl",
+        "status": "ENTERED",
+        "obtained": 45
+      },
+      {
+        "studentId": "sara",
+        "subjectId": "drw",
+        "status": "ENTERED",
+        "obtained": 18
+      }
+    ],
+    "notes": [
+      {
+        "studentId": "ali",
+        "character": "Excellent",
+        "remarks": "Keep it up",
+        "regularity": "Good",
+        "indicators": {
+          "Home Work": "GOOD"
+        }
+      }
+    ],
+    "rules": {
+      "positionsForPassedOnly": true
+    },
+    "gradeScale": [
+      {
+        "grade": "A+",
+        "minPercent": 80,
+        "remark": "Outstanding"
+      },
+      {
+        "grade": "A",
+        "minPercent": 70,
+        "remark": "Excellent"
+      },
+      {
+        "grade": "B",
+        "minPercent": 60,
+        "remark": "Very Good"
+      },
+      {
+        "grade": "C",
+        "minPercent": 50,
+        "remark": "Good"
+      },
+      {
+        "grade": "D",
+        "minPercent": 40,
+        "remark": "Satisfactory"
+      },
+      {
+        "grade": "E",
+        "minPercent": 33,
+        "remark": "Pass"
+      },
+      {
+        "grade": "F",
+        "minPercent": 0,
+        "remark": "Fail"
+      }
+    ]
+  },
+  "reports": [
+    {
+      "type": "class-wise",
+      "classId": "c5"
+    },
+    {
+      "type": "class-wise",
+      "classId": "c5",
+      "sectionId": "s5a",
+      "sortBy": "position"
+    },
+    {
+      "type": "subject-wise",
+      "classId": "c5",
+      "subjectId": "mat"
+    },
+    {
+      "type": "gazette",
+      "classId": "c5"
+    },
+    {
+      "type": "failed",
+      "classId": "c5"
+    },
+    {
+      "type": "failed",
+      "classId": "c5",
+      "subjectId": "eng"
+    },
+    {
+      "type": "absent",
+      "classId": "c5"
+    },
+    {
+      "type": "statistics",
+      "classId": "c5"
+    }
+  ],
+  "expected": {
+    "results": [
+      {
+        "studentId": "ali",
+        "studentName": "Ali Raza",
+        "fatherName": "Ahmed Raza",
+        "admissionNo": 1046,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 1,
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 78,
+            "percentage": 78,
+            "grade": "A",
+            "failed": false
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 82,
+            "percentage": 82,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 91,
+            "percentage": 91,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 60,
+            "percentage": 80,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 41,
+            "percentage": 82,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "status": "ENTERED",
+            "obtained": 15,
+            "percentage": 75,
+            "grade": "A",
+            "failed": false
+          }
+        ],
+        "totalMarks": 425,
+        "obtainedMarks": 352,
+        "percentage": 82.82,
+        "grade": "A+",
+        "remark": "Outstanding",
+        "result": "PASS",
+        "failedSubjectIds": [],
+        "absentSubjectIds": [],
+        "missingSubjectIds": [],
+        "classPosition": 2,
+        "sectionPosition": 1,
+        "character": "Excellent",
+        "remarks": "Keep it up",
+        "regularity": "Good",
+        "indicators": {
+          "Home Work": "GOOD"
+        },
+        "complete": true
+      },
+      {
+        "studentId": "hamza",
+        "studentName": "Hamza Khan",
+        "fatherName": "Imran Khan",
+        "admissionNo": 1047,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 2,
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 30,
+            "percentage": 30,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 55,
+            "percentage": 55,
+            "grade": "C",
+            "failed": false
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 28,
+            "percentage": 28,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 40,
+            "percentage": 53.33,
+            "grade": "C",
+            "failed": false
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 30,
+            "percentage": 60,
+            "grade": "B",
+            "failed": false
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "status": "ENTERED",
+            "obtained": 10,
+            "percentage": 50,
+            "grade": "C",
+            "failed": false
+          }
+        ],
+        "totalMarks": 425,
+        "obtainedMarks": 183,
+        "percentage": 43.06,
+        "grade": "F",
+        "remark": "Fail",
+        "result": "FAIL",
+        "failedSubjectIds": ["eng", "mat"],
+        "absentSubjectIds": [],
+        "missingSubjectIds": [],
+        "classPosition": null,
+        "sectionPosition": null,
+        "character": "",
+        "remarks": "",
+        "regularity": "",
+        "indicators": {},
+        "complete": true
+      },
+      {
+        "studentId": "fatima",
+        "studentName": "Fatima Noor",
+        "fatherName": "Noor Ahmed",
+        "admissionNo": 1048,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 3,
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 65,
+            "percentage": 65,
+            "grade": "B",
+            "failed": false
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 70,
+            "percentage": 70,
+            "grade": "A",
+            "failed": false
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 50,
+            "percentage": 66.67,
+            "grade": "B",
+            "failed": false
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 35,
+            "percentage": 70,
+            "grade": "A",
+            "failed": false
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "status": "ENTERED",
+            "obtained": 12,
+            "percentage": 60,
+            "grade": "B",
+            "failed": false
+          }
+        ],
+        "totalMarks": 425,
+        "obtainedMarks": 220,
+        "percentage": 51.76,
+        "grade": "F",
+        "remark": "Fail",
+        "result": "FAIL",
+        "failedSubjectIds": ["mat"],
+        "absentSubjectIds": ["mat"],
+        "missingSubjectIds": [],
+        "classPosition": null,
+        "sectionPosition": null,
+        "character": "",
+        "remarks": "",
+        "regularity": "",
+        "indicators": {},
+        "complete": true
+      },
+      {
+        "studentId": "zain",
+        "studentName": "Zain Ali",
+        "fatherName": "Ali Hassan",
+        "admissionNo": 1049,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5a",
+        "sectionName": "A",
+        "rollNo": 4,
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "failed": true
+          }
+        ],
+        "totalMarks": 425,
+        "obtainedMarks": 0,
+        "percentage": 0,
+        "grade": "F",
+        "remark": "Fail",
+        "result": "ABSENT",
+        "failedSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+        "absentSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+        "missingSubjectIds": [],
+        "classPosition": null,
+        "sectionPosition": null,
+        "character": "",
+        "remarks": "",
+        "regularity": "",
+        "indicators": {},
+        "complete": true
+      },
+      {
+        "studentId": "sara",
+        "studentName": "Sara Bibi",
+        "fatherName": "Akram Ali",
+        "admissionNo": 1050,
+        "classId": "c5",
+        "className": "Class 5",
+        "sectionId": "s5b",
+        "sectionName": "B",
+        "rollNo": 1,
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 88,
+            "percentage": 88,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 79.5,
+            "percentage": 79.5,
+            "grade": "A",
+            "failed": false
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 95,
+            "percentage": 95,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 70,
+            "percentage": 93.33,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "status": "ENTERED",
+            "obtained": 45,
+            "percentage": 90,
+            "grade": "A+",
+            "failed": false
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "status": "ENTERED",
+            "obtained": 18,
+            "percentage": 90,
+            "grade": "A+",
+            "failed": false
+          }
+        ],
+        "totalMarks": 425,
+        "obtainedMarks": 377.5,
+        "percentage": 88.82,
+        "grade": "A+",
+        "remark": "Outstanding",
+        "result": "PASS",
+        "failedSubjectIds": [],
+        "absentSubjectIds": [],
+        "missingSubjectIds": [],
+        "classPosition": 1,
+        "sectionPosition": 1,
+        "character": "",
+        "remarks": "",
+        "regularity": "",
+        "indicators": {},
+        "complete": true
+      }
+    ],
+    "reports": [
+      {
+        "type": "class-wise",
+        "rows": [
+          {
+            "studentId": "ali",
+            "studentName": "Ali Raza",
+            "fatherName": "Ahmed Raza",
+            "admissionNo": 1046,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 1,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 78,
+                "percentage": 78,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 82,
+                "percentage": 82,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 91,
+                "percentage": 91,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 60,
+                "percentage": 80,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 41,
+                "percentage": 82,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 15,
+                "percentage": 75,
+                "grade": "A",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 352,
+            "percentage": 82.82,
+            "grade": "A+",
+            "remark": "Outstanding",
+            "result": "PASS",
+            "failedSubjectIds": [],
+            "absentSubjectIds": [],
+            "missingSubjectIds": [],
+            "classPosition": 2,
+            "sectionPosition": 1,
+            "character": "Excellent",
+            "remarks": "Keep it up",
+            "regularity": "Good",
+            "indicators": {
+              "Home Work": "GOOD"
+            },
+            "complete": true
+          },
+          {
+            "studentId": "sara",
+            "studentName": "Sara Bibi",
+            "fatherName": "Akram Ali",
+            "admissionNo": 1050,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5b",
+            "sectionName": "B",
+            "rollNo": 1,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 88,
+                "percentage": 88,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 79.5,
+                "percentage": 79.5,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 95,
+                "percentage": 95,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 70,
+                "percentage": 93.33,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 45,
+                "percentage": 90,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 18,
+                "percentage": 90,
+                "grade": "A+",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 377.5,
+            "percentage": 88.82,
+            "grade": "A+",
+            "remark": "Outstanding",
+            "result": "PASS",
+            "failedSubjectIds": [],
+            "absentSubjectIds": [],
+            "missingSubjectIds": [],
+            "classPosition": 1,
+            "sectionPosition": 1,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          },
+          {
+            "studentId": "hamza",
+            "studentName": "Hamza Khan",
+            "fatherName": "Imran Khan",
+            "admissionNo": 1047,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 2,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 30,
+                "percentage": 30,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 55,
+                "percentage": 55,
+                "grade": "C",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 28,
+                "percentage": 28,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 40,
+                "percentage": 53.33,
+                "grade": "C",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 30,
+                "percentage": 60,
+                "grade": "B",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 10,
+                "percentage": 50,
+                "grade": "C",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 183,
+            "percentage": 43.06,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "FAIL",
+            "failedSubjectIds": ["eng", "mat"],
+            "absentSubjectIds": [],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          },
+          {
+            "studentId": "fatima",
+            "studentName": "Fatima Noor",
+            "fatherName": "Noor Ahmed",
+            "admissionNo": 1048,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 3,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 65,
+                "percentage": 65,
+                "grade": "B",
+                "failed": false
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 70,
+                "percentage": 70,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 50,
+                "percentage": 66.67,
+                "grade": "B",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 35,
+                "percentage": 70,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 12,
+                "percentage": 60,
+                "grade": "B",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 220,
+            "percentage": 51.76,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "FAIL",
+            "failedSubjectIds": ["mat"],
+            "absentSubjectIds": ["mat"],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          },
+          {
+            "studentId": "zain",
+            "studentName": "Zain Ali",
+            "fatherName": "Ali Hassan",
+            "admissionNo": 1049,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 4,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 0,
+            "percentage": 0,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "ABSENT",
+            "failedSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+            "absentSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          }
+        ],
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 1
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 2
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 3
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "order": 4
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "order": 5
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "order": 6
+          }
+        ],
+        "summary": {
+          "students": 5,
+          "appeared": 4,
+          "passed": 2,
+          "failed": 2,
+          "absent": 1,
+          "passPercent": 50,
+          "averagePercent": 66.62
+        }
+      },
+      {
+        "type": "class-wise",
+        "rows": [
+          {
+            "studentId": "ali",
+            "studentName": "Ali Raza",
+            "fatherName": "Ahmed Raza",
+            "admissionNo": 1046,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 1,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 78,
+                "percentage": 78,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 82,
+                "percentage": 82,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 91,
+                "percentage": 91,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 60,
+                "percentage": 80,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 41,
+                "percentage": 82,
+                "grade": "A+",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 15,
+                "percentage": 75,
+                "grade": "A",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 352,
+            "percentage": 82.82,
+            "grade": "A+",
+            "remark": "Outstanding",
+            "result": "PASS",
+            "failedSubjectIds": [],
+            "absentSubjectIds": [],
+            "missingSubjectIds": [],
+            "classPosition": 2,
+            "sectionPosition": 1,
+            "character": "Excellent",
+            "remarks": "Keep it up",
+            "regularity": "Good",
+            "indicators": {
+              "Home Work": "GOOD"
+            },
+            "complete": true
+          },
+          {
+            "studentId": "hamza",
+            "studentName": "Hamza Khan",
+            "fatherName": "Imran Khan",
+            "admissionNo": 1047,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 2,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 30,
+                "percentage": 30,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 55,
+                "percentage": 55,
+                "grade": "C",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 28,
+                "percentage": 28,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 40,
+                "percentage": 53.33,
+                "grade": "C",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 30,
+                "percentage": 60,
+                "grade": "B",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 10,
+                "percentage": 50,
+                "grade": "C",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 183,
+            "percentage": 43.06,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "FAIL",
+            "failedSubjectIds": ["eng", "mat"],
+            "absentSubjectIds": [],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          },
+          {
+            "studentId": "fatima",
+            "studentName": "Fatima Noor",
+            "fatherName": "Noor Ahmed",
+            "admissionNo": 1048,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 3,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 65,
+                "percentage": 65,
+                "grade": "B",
+                "failed": false
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 70,
+                "percentage": 70,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 50,
+                "percentage": 66.67,
+                "grade": "B",
+                "failed": false
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ENTERED",
+                "obtained": 35,
+                "percentage": 70,
+                "grade": "A",
+                "failed": false
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ENTERED",
+                "obtained": 12,
+                "percentage": 60,
+                "grade": "B",
+                "failed": false
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 220,
+            "percentage": 51.76,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "FAIL",
+            "failedSubjectIds": ["mat"],
+            "absentSubjectIds": ["mat"],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          },
+          {
+            "studentId": "zain",
+            "studentName": "Zain Ali",
+            "fatherName": "Ali Hassan",
+            "admissionNo": 1049,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 4,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 0,
+            "percentage": 0,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "ABSENT",
+            "failedSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+            "absentSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          }
+        ],
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 1
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 2
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 3
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "order": 4
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "order": 5
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "order": 6
+          }
+        ],
+        "summary": {
+          "students": 4,
+          "appeared": 3,
+          "passed": 1,
+          "failed": 2,
+          "absent": 1,
+          "passPercent": 33.33,
+          "averagePercent": 59.21
+        }
+      },
+      {
+        "type": "subject-wise",
+        "subject": {
+          "subjectId": "mat",
+          "name": "Maths",
+          "nameUrdu": null,
+          "totalMarks": 100,
+          "passMarks": 33,
+          "countInTotal": true,
+          "order": 3
+        },
+        "rows": [
+          {
+            "studentId": "ali",
+            "rollNo": 1,
+            "studentName": "Ali Raza",
+            "sectionName": "A",
+            "status": "ENTERED",
+            "obtained": 91,
+            "percentage": 91,
+            "grade": "A+",
+            "verdict": "PASS"
+          },
+          {
+            "studentId": "sara",
+            "rollNo": 1,
+            "studentName": "Sara Bibi",
+            "sectionName": "B",
+            "status": "ENTERED",
+            "obtained": 95,
+            "percentage": 95,
+            "grade": "A+",
+            "verdict": "PASS"
+          },
+          {
+            "studentId": "hamza",
+            "rollNo": 2,
+            "studentName": "Hamza Khan",
+            "sectionName": "A",
+            "status": "ENTERED",
+            "obtained": 28,
+            "percentage": 28,
+            "grade": "F",
+            "verdict": "FAIL"
+          },
+          {
+            "studentId": "fatima",
+            "rollNo": 3,
+            "studentName": "Fatima Noor",
+            "sectionName": "A",
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "verdict": "ABSENT"
+          },
+          {
+            "studentId": "zain",
+            "rollNo": 4,
+            "studentName": "Zain Ali",
+            "sectionName": "A",
+            "status": "ABSENT",
+            "obtained": null,
+            "percentage": null,
+            "grade": "F",
+            "verdict": "ABSENT"
+          }
+        ],
+        "summary": {
+          "subjectId": "mat",
+          "name": "Maths",
+          "totalMarks": 100,
+          "appeared": 3,
+          "absent": 2,
+          "passed": 2,
+          "failed": 1,
+          "passPercent": 66.67,
+          "highest": 95,
+          "highestNames": ["Sara Bibi"],
+          "lowest": 28,
+          "lowestNames": ["Hamza Khan"],
+          "average": 71.33,
+          "gradeCounts": [
+            {
+              "grade": "A+",
+              "count": 2
+            },
+            {
+              "grade": "A",
+              "count": 0
+            },
+            {
+              "grade": "B",
+              "count": 0
+            },
+            {
+              "grade": "C",
+              "count": 0
+            },
+            {
+              "grade": "D",
+              "count": 0
+            },
+            {
+              "grade": "E",
+              "count": 0
+            },
+            {
+              "grade": "F",
+              "count": 1
+            }
+          ]
+        },
+        "allSubjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "totalMarks": 100,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 3,
+            "failed": 1,
+            "passPercent": 75,
+            "highest": 88,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 30,
+            "lowestNames": ["Hamza Khan"],
+            "average": 65.25,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 1
+              },
+              {
+                "grade": "A",
+                "count": 1
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 0
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "totalMarks": 100,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 82,
+            "highestNames": ["Ali Raza"],
+            "lowest": 55,
+            "lowestNames": ["Hamza Khan"],
+            "average": 71.63,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 1
+              },
+              {
+                "grade": "A",
+                "count": 2
+              },
+              {
+                "grade": "B",
+                "count": 0
+              },
+              {
+                "grade": "C",
+                "count": 1
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "totalMarks": 100,
+            "appeared": 3,
+            "absent": 2,
+            "passed": 2,
+            "failed": 1,
+            "passPercent": 66.67,
+            "highest": 95,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 28,
+            "lowestNames": ["Hamza Khan"],
+            "average": 71.33,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 2
+              },
+              {
+                "grade": "A",
+                "count": 0
+              },
+              {
+                "grade": "B",
+                "count": 0
+              },
+              {
+                "grade": "C",
+                "count": 0
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "totalMarks": 75,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 70,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 40,
+            "lowestNames": ["Hamza Khan"],
+            "average": 55,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 2
+              },
+              {
+                "grade": "A",
+                "count": 0
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 1
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "totalMarks": 50,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 45,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 30,
+            "lowestNames": ["Hamza Khan"],
+            "average": 37.75,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 2
+              },
+              {
+                "grade": "A",
+                "count": 1
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 0
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "totalMarks": 20,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 18,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 10,
+            "lowestNames": ["Hamza Khan"],
+            "average": 13.75,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 1
+              },
+              {
+                "grade": "A",
+                "count": 1
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 1
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "gazette",
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 1
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 2
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "nameUrdu": null,
+            "totalMarks": 100,
+            "passMarks": 33,
+            "countInTotal": true,
+            "order": 3
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "nameUrdu": null,
+            "totalMarks": 75,
+            "passMarks": 25,
+            "countInTotal": true,
+            "order": 4
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "nameUrdu": null,
+            "totalMarks": 50,
+            "passMarks": 17,
+            "countInTotal": true,
+            "order": 5
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "nameUrdu": null,
+            "totalMarks": 20,
+            "passMarks": 7,
+            "countInTotal": false,
+            "order": 6
+          }
+        ],
+        "sections": [
+          {
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rows": [
+              {
+                "studentId": "ali",
+                "studentName": "Ali Raza",
+                "fatherName": "Ahmed Raza",
+                "admissionNo": 1046,
+                "classId": "c5",
+                "className": "Class 5",
+                "sectionId": "s5a",
+                "sectionName": "A",
+                "rollNo": 1,
+                "subjects": [
+                  {
+                    "subjectId": "eng",
+                    "name": "English",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 78,
+                    "percentage": 78,
+                    "grade": "A",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "urd",
+                    "name": "Urdu",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 82,
+                    "percentage": 82,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "mat",
+                    "name": "Maths",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 91,
+                    "percentage": 91,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "sci",
+                    "name": "Science",
+                    "nameUrdu": null,
+                    "totalMarks": 75,
+                    "passMarks": 25,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 60,
+                    "percentage": 80,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "isl",
+                    "name": "Islamiat",
+                    "nameUrdu": null,
+                    "totalMarks": 50,
+                    "passMarks": 17,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 41,
+                    "percentage": 82,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "drw",
+                    "name": "Drawing",
+                    "nameUrdu": null,
+                    "totalMarks": 20,
+                    "passMarks": 7,
+                    "countInTotal": false,
+                    "status": "ENTERED",
+                    "obtained": 15,
+                    "percentage": 75,
+                    "grade": "A",
+                    "failed": false
+                  }
+                ],
+                "totalMarks": 425,
+                "obtainedMarks": 352,
+                "percentage": 82.82,
+                "grade": "A+",
+                "remark": "Outstanding",
+                "result": "PASS",
+                "failedSubjectIds": [],
+                "absentSubjectIds": [],
+                "missingSubjectIds": [],
+                "classPosition": 2,
+                "sectionPosition": 1,
+                "character": "Excellent",
+                "remarks": "Keep it up",
+                "regularity": "Good",
+                "indicators": {
+                  "Home Work": "GOOD"
+                },
+                "complete": true
+              },
+              {
+                "studentId": "hamza",
+                "studentName": "Hamza Khan",
+                "fatherName": "Imran Khan",
+                "admissionNo": 1047,
+                "classId": "c5",
+                "className": "Class 5",
+                "sectionId": "s5a",
+                "sectionName": "A",
+                "rollNo": 2,
+                "subjects": [
+                  {
+                    "subjectId": "eng",
+                    "name": "English",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 30,
+                    "percentage": 30,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "urd",
+                    "name": "Urdu",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 55,
+                    "percentage": 55,
+                    "grade": "C",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "mat",
+                    "name": "Maths",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 28,
+                    "percentage": 28,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "sci",
+                    "name": "Science",
+                    "nameUrdu": null,
+                    "totalMarks": 75,
+                    "passMarks": 25,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 40,
+                    "percentage": 53.33,
+                    "grade": "C",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "isl",
+                    "name": "Islamiat",
+                    "nameUrdu": null,
+                    "totalMarks": 50,
+                    "passMarks": 17,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 30,
+                    "percentage": 60,
+                    "grade": "B",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "drw",
+                    "name": "Drawing",
+                    "nameUrdu": null,
+                    "totalMarks": 20,
+                    "passMarks": 7,
+                    "countInTotal": false,
+                    "status": "ENTERED",
+                    "obtained": 10,
+                    "percentage": 50,
+                    "grade": "C",
+                    "failed": false
+                  }
+                ],
+                "totalMarks": 425,
+                "obtainedMarks": 183,
+                "percentage": 43.06,
+                "grade": "F",
+                "remark": "Fail",
+                "result": "FAIL",
+                "failedSubjectIds": ["eng", "mat"],
+                "absentSubjectIds": [],
+                "missingSubjectIds": [],
+                "classPosition": null,
+                "sectionPosition": null,
+                "character": "",
+                "remarks": "",
+                "regularity": "",
+                "indicators": {},
+                "complete": true
+              },
+              {
+                "studentId": "fatima",
+                "studentName": "Fatima Noor",
+                "fatherName": "Noor Ahmed",
+                "admissionNo": 1048,
+                "classId": "c5",
+                "className": "Class 5",
+                "sectionId": "s5a",
+                "sectionName": "A",
+                "rollNo": 3,
+                "subjects": [
+                  {
+                    "subjectId": "eng",
+                    "name": "English",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 65,
+                    "percentage": 65,
+                    "grade": "B",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "urd",
+                    "name": "Urdu",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 70,
+                    "percentage": 70,
+                    "grade": "A",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "mat",
+                    "name": "Maths",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "sci",
+                    "name": "Science",
+                    "nameUrdu": null,
+                    "totalMarks": 75,
+                    "passMarks": 25,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 50,
+                    "percentage": 66.67,
+                    "grade": "B",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "isl",
+                    "name": "Islamiat",
+                    "nameUrdu": null,
+                    "totalMarks": 50,
+                    "passMarks": 17,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 35,
+                    "percentage": 70,
+                    "grade": "A",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "drw",
+                    "name": "Drawing",
+                    "nameUrdu": null,
+                    "totalMarks": 20,
+                    "passMarks": 7,
+                    "countInTotal": false,
+                    "status": "ENTERED",
+                    "obtained": 12,
+                    "percentage": 60,
+                    "grade": "B",
+                    "failed": false
+                  }
+                ],
+                "totalMarks": 425,
+                "obtainedMarks": 220,
+                "percentage": 51.76,
+                "grade": "F",
+                "remark": "Fail",
+                "result": "FAIL",
+                "failedSubjectIds": ["mat"],
+                "absentSubjectIds": ["mat"],
+                "missingSubjectIds": [],
+                "classPosition": null,
+                "sectionPosition": null,
+                "character": "",
+                "remarks": "",
+                "regularity": "",
+                "indicators": {},
+                "complete": true
+              },
+              {
+                "studentId": "zain",
+                "studentName": "Zain Ali",
+                "fatherName": "Ali Hassan",
+                "admissionNo": 1049,
+                "classId": "c5",
+                "className": "Class 5",
+                "sectionId": "s5a",
+                "sectionName": "A",
+                "rollNo": 4,
+                "subjects": [
+                  {
+                    "subjectId": "eng",
+                    "name": "English",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "urd",
+                    "name": "Urdu",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "mat",
+                    "name": "Maths",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "sci",
+                    "name": "Science",
+                    "nameUrdu": null,
+                    "totalMarks": 75,
+                    "passMarks": 25,
+                    "countInTotal": true,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "isl",
+                    "name": "Islamiat",
+                    "nameUrdu": null,
+                    "totalMarks": 50,
+                    "passMarks": 17,
+                    "countInTotal": true,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  },
+                  {
+                    "subjectId": "drw",
+                    "name": "Drawing",
+                    "nameUrdu": null,
+                    "totalMarks": 20,
+                    "passMarks": 7,
+                    "countInTotal": false,
+                    "status": "ABSENT",
+                    "obtained": null,
+                    "percentage": null,
+                    "grade": "F",
+                    "failed": true
+                  }
+                ],
+                "totalMarks": 425,
+                "obtainedMarks": 0,
+                "percentage": 0,
+                "grade": "F",
+                "remark": "Fail",
+                "result": "ABSENT",
+                "failedSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+                "absentSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+                "missingSubjectIds": [],
+                "classPosition": null,
+                "sectionPosition": null,
+                "character": "",
+                "remarks": "",
+                "regularity": "",
+                "indicators": {},
+                "complete": true
+              }
+            ],
+            "summary": {
+              "students": 4,
+              "appeared": 3,
+              "passed": 1,
+              "failed": 2,
+              "absent": 1,
+              "passPercent": 33.33,
+              "averagePercent": 59.21
+            }
+          },
+          {
+            "sectionId": "s5b",
+            "sectionName": "B",
+            "rows": [
+              {
+                "studentId": "sara",
+                "studentName": "Sara Bibi",
+                "fatherName": "Akram Ali",
+                "admissionNo": 1050,
+                "classId": "c5",
+                "className": "Class 5",
+                "sectionId": "s5b",
+                "sectionName": "B",
+                "rollNo": 1,
+                "subjects": [
+                  {
+                    "subjectId": "eng",
+                    "name": "English",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 88,
+                    "percentage": 88,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "urd",
+                    "name": "Urdu",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 79.5,
+                    "percentage": 79.5,
+                    "grade": "A",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "mat",
+                    "name": "Maths",
+                    "nameUrdu": null,
+                    "totalMarks": 100,
+                    "passMarks": 33,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 95,
+                    "percentage": 95,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "sci",
+                    "name": "Science",
+                    "nameUrdu": null,
+                    "totalMarks": 75,
+                    "passMarks": 25,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 70,
+                    "percentage": 93.33,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "isl",
+                    "name": "Islamiat",
+                    "nameUrdu": null,
+                    "totalMarks": 50,
+                    "passMarks": 17,
+                    "countInTotal": true,
+                    "status": "ENTERED",
+                    "obtained": 45,
+                    "percentage": 90,
+                    "grade": "A+",
+                    "failed": false
+                  },
+                  {
+                    "subjectId": "drw",
+                    "name": "Drawing",
+                    "nameUrdu": null,
+                    "totalMarks": 20,
+                    "passMarks": 7,
+                    "countInTotal": false,
+                    "status": "ENTERED",
+                    "obtained": 18,
+                    "percentage": 90,
+                    "grade": "A+",
+                    "failed": false
+                  }
+                ],
+                "totalMarks": 425,
+                "obtainedMarks": 377.5,
+                "percentage": 88.82,
+                "grade": "A+",
+                "remark": "Outstanding",
+                "result": "PASS",
+                "failedSubjectIds": [],
+                "absentSubjectIds": [],
+                "missingSubjectIds": [],
+                "classPosition": 1,
+                "sectionPosition": 1,
+                "character": "",
+                "remarks": "",
+                "regularity": "",
+                "indicators": {},
+                "complete": true
+              }
+            ],
+            "summary": {
+              "students": 1,
+              "appeared": 1,
+              "passed": 1,
+              "failed": 0,
+              "absent": 0,
+              "passPercent": 100,
+              "averagePercent": 88.82
+            }
+          }
+        ],
+        "summary": {
+          "students": 5,
+          "appeared": 4,
+          "passed": 2,
+          "failed": 2,
+          "absent": 1,
+          "passPercent": 50,
+          "averagePercent": 66.62
+        }
+      },
+      {
+        "type": "failed",
+        "rows": [
+          {
+            "result": {
+              "studentId": "hamza",
+              "studentName": "Hamza Khan",
+              "fatherName": "Imran Khan",
+              "admissionNo": 1047,
+              "classId": "c5",
+              "className": "Class 5",
+              "sectionId": "s5a",
+              "sectionName": "A",
+              "rollNo": 2,
+              "subjects": [
+                {
+                  "subjectId": "eng",
+                  "name": "English",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 30,
+                  "percentage": 30,
+                  "grade": "F",
+                  "failed": true
+                },
+                {
+                  "subjectId": "urd",
+                  "name": "Urdu",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 55,
+                  "percentage": 55,
+                  "grade": "C",
+                  "failed": false
+                },
+                {
+                  "subjectId": "mat",
+                  "name": "Maths",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 28,
+                  "percentage": 28,
+                  "grade": "F",
+                  "failed": true
+                },
+                {
+                  "subjectId": "sci",
+                  "name": "Science",
+                  "nameUrdu": null,
+                  "totalMarks": 75,
+                  "passMarks": 25,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 40,
+                  "percentage": 53.33,
+                  "grade": "C",
+                  "failed": false
+                },
+                {
+                  "subjectId": "isl",
+                  "name": "Islamiat",
+                  "nameUrdu": null,
+                  "totalMarks": 50,
+                  "passMarks": 17,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 30,
+                  "percentage": 60,
+                  "grade": "B",
+                  "failed": false
+                },
+                {
+                  "subjectId": "drw",
+                  "name": "Drawing",
+                  "nameUrdu": null,
+                  "totalMarks": 20,
+                  "passMarks": 7,
+                  "countInTotal": false,
+                  "status": "ENTERED",
+                  "obtained": 10,
+                  "percentage": 50,
+                  "grade": "C",
+                  "failed": false
+                }
+              ],
+              "totalMarks": 425,
+              "obtainedMarks": 183,
+              "percentage": 43.06,
+              "grade": "F",
+              "remark": "Fail",
+              "result": "FAIL",
+              "failedSubjectIds": ["eng", "mat"],
+              "absentSubjectIds": [],
+              "missingSubjectIds": [],
+              "classPosition": null,
+              "sectionPosition": null,
+              "character": "",
+              "remarks": "",
+              "regularity": "",
+              "indicators": {},
+              "complete": true
+            },
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "obtained": 30,
+                "totalMarks": 100,
+                "absent": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "obtained": 28,
+                "totalMarks": 100,
+                "absent": false
+              }
+            ]
+          },
+          {
+            "result": {
+              "studentId": "fatima",
+              "studentName": "Fatima Noor",
+              "fatherName": "Noor Ahmed",
+              "admissionNo": 1048,
+              "classId": "c5",
+              "className": "Class 5",
+              "sectionId": "s5a",
+              "sectionName": "A",
+              "rollNo": 3,
+              "subjects": [
+                {
+                  "subjectId": "eng",
+                  "name": "English",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 65,
+                  "percentage": 65,
+                  "grade": "B",
+                  "failed": false
+                },
+                {
+                  "subjectId": "urd",
+                  "name": "Urdu",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 70,
+                  "percentage": 70,
+                  "grade": "A",
+                  "failed": false
+                },
+                {
+                  "subjectId": "mat",
+                  "name": "Maths",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ABSENT",
+                  "obtained": null,
+                  "percentage": null,
+                  "grade": "F",
+                  "failed": true
+                },
+                {
+                  "subjectId": "sci",
+                  "name": "Science",
+                  "nameUrdu": null,
+                  "totalMarks": 75,
+                  "passMarks": 25,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 50,
+                  "percentage": 66.67,
+                  "grade": "B",
+                  "failed": false
+                },
+                {
+                  "subjectId": "isl",
+                  "name": "Islamiat",
+                  "nameUrdu": null,
+                  "totalMarks": 50,
+                  "passMarks": 17,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 35,
+                  "percentage": 70,
+                  "grade": "A",
+                  "failed": false
+                },
+                {
+                  "subjectId": "drw",
+                  "name": "Drawing",
+                  "nameUrdu": null,
+                  "totalMarks": 20,
+                  "passMarks": 7,
+                  "countInTotal": false,
+                  "status": "ENTERED",
+                  "obtained": 12,
+                  "percentage": 60,
+                  "grade": "B",
+                  "failed": false
+                }
+              ],
+              "totalMarks": 425,
+              "obtainedMarks": 220,
+              "percentage": 51.76,
+              "grade": "F",
+              "remark": "Fail",
+              "result": "FAIL",
+              "failedSubjectIds": ["mat"],
+              "absentSubjectIds": ["mat"],
+              "missingSubjectIds": [],
+              "classPosition": null,
+              "sectionPosition": null,
+              "character": "",
+              "remarks": "",
+              "regularity": "",
+              "indicators": {},
+              "complete": true
+            },
+            "subjects": [
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "obtained": null,
+                "totalMarks": 100,
+                "absent": true
+              }
+            ]
+          }
+        ],
+        "count": 2
+      },
+      {
+        "type": "failed",
+        "rows": [
+          {
+            "result": {
+              "studentId": "hamza",
+              "studentName": "Hamza Khan",
+              "fatherName": "Imran Khan",
+              "admissionNo": 1047,
+              "classId": "c5",
+              "className": "Class 5",
+              "sectionId": "s5a",
+              "sectionName": "A",
+              "rollNo": 2,
+              "subjects": [
+                {
+                  "subjectId": "eng",
+                  "name": "English",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 30,
+                  "percentage": 30,
+                  "grade": "F",
+                  "failed": true
+                },
+                {
+                  "subjectId": "urd",
+                  "name": "Urdu",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 55,
+                  "percentage": 55,
+                  "grade": "C",
+                  "failed": false
+                },
+                {
+                  "subjectId": "mat",
+                  "name": "Maths",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 28,
+                  "percentage": 28,
+                  "grade": "F",
+                  "failed": true
+                },
+                {
+                  "subjectId": "sci",
+                  "name": "Science",
+                  "nameUrdu": null,
+                  "totalMarks": 75,
+                  "passMarks": 25,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 40,
+                  "percentage": 53.33,
+                  "grade": "C",
+                  "failed": false
+                },
+                {
+                  "subjectId": "isl",
+                  "name": "Islamiat",
+                  "nameUrdu": null,
+                  "totalMarks": 50,
+                  "passMarks": 17,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 30,
+                  "percentage": 60,
+                  "grade": "B",
+                  "failed": false
+                },
+                {
+                  "subjectId": "drw",
+                  "name": "Drawing",
+                  "nameUrdu": null,
+                  "totalMarks": 20,
+                  "passMarks": 7,
+                  "countInTotal": false,
+                  "status": "ENTERED",
+                  "obtained": 10,
+                  "percentage": 50,
+                  "grade": "C",
+                  "failed": false
+                }
+              ],
+              "totalMarks": 425,
+              "obtainedMarks": 183,
+              "percentage": 43.06,
+              "grade": "F",
+              "remark": "Fail",
+              "result": "FAIL",
+              "failedSubjectIds": ["eng", "mat"],
+              "absentSubjectIds": [],
+              "missingSubjectIds": [],
+              "classPosition": null,
+              "sectionPosition": null,
+              "character": "",
+              "remarks": "",
+              "regularity": "",
+              "indicators": {},
+              "complete": true
+            },
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "obtained": 30,
+                "totalMarks": 100,
+                "absent": false
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "obtained": 28,
+                "totalMarks": 100,
+                "absent": false
+              }
+            ]
+          }
+        ],
+        "count": 1
+      },
+      {
+        "type": "absent",
+        "all": [
+          {
+            "studentId": "zain",
+            "studentName": "Zain Ali",
+            "fatherName": "Ali Hassan",
+            "admissionNo": 1049,
+            "classId": "c5",
+            "className": "Class 5",
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "rollNo": 4,
+            "subjects": [
+              {
+                "subjectId": "eng",
+                "name": "English",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "urd",
+                "name": "Urdu",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "nameUrdu": null,
+                "totalMarks": 100,
+                "passMarks": 33,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "sci",
+                "name": "Science",
+                "nameUrdu": null,
+                "totalMarks": 75,
+                "passMarks": 25,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "isl",
+                "name": "Islamiat",
+                "nameUrdu": null,
+                "totalMarks": 50,
+                "passMarks": 17,
+                "countInTotal": true,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              },
+              {
+                "subjectId": "drw",
+                "name": "Drawing",
+                "nameUrdu": null,
+                "totalMarks": 20,
+                "passMarks": 7,
+                "countInTotal": false,
+                "status": "ABSENT",
+                "obtained": null,
+                "percentage": null,
+                "grade": "F",
+                "failed": true
+              }
+            ],
+            "totalMarks": 425,
+            "obtainedMarks": 0,
+            "percentage": 0,
+            "grade": "F",
+            "remark": "Fail",
+            "result": "ABSENT",
+            "failedSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+            "absentSubjectIds": ["eng", "urd", "mat", "sci", "isl"],
+            "missingSubjectIds": [],
+            "classPosition": null,
+            "sectionPosition": null,
+            "character": "",
+            "remarks": "",
+            "regularity": "",
+            "indicators": {},
+            "complete": true
+          }
+        ],
+        "some": [
+          {
+            "result": {
+              "studentId": "fatima",
+              "studentName": "Fatima Noor",
+              "fatherName": "Noor Ahmed",
+              "admissionNo": 1048,
+              "classId": "c5",
+              "className": "Class 5",
+              "sectionId": "s5a",
+              "sectionName": "A",
+              "rollNo": 3,
+              "subjects": [
+                {
+                  "subjectId": "eng",
+                  "name": "English",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 65,
+                  "percentage": 65,
+                  "grade": "B",
+                  "failed": false
+                },
+                {
+                  "subjectId": "urd",
+                  "name": "Urdu",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 70,
+                  "percentage": 70,
+                  "grade": "A",
+                  "failed": false
+                },
+                {
+                  "subjectId": "mat",
+                  "name": "Maths",
+                  "nameUrdu": null,
+                  "totalMarks": 100,
+                  "passMarks": 33,
+                  "countInTotal": true,
+                  "status": "ABSENT",
+                  "obtained": null,
+                  "percentage": null,
+                  "grade": "F",
+                  "failed": true
+                },
+                {
+                  "subjectId": "sci",
+                  "name": "Science",
+                  "nameUrdu": null,
+                  "totalMarks": 75,
+                  "passMarks": 25,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 50,
+                  "percentage": 66.67,
+                  "grade": "B",
+                  "failed": false
+                },
+                {
+                  "subjectId": "isl",
+                  "name": "Islamiat",
+                  "nameUrdu": null,
+                  "totalMarks": 50,
+                  "passMarks": 17,
+                  "countInTotal": true,
+                  "status": "ENTERED",
+                  "obtained": 35,
+                  "percentage": 70,
+                  "grade": "A",
+                  "failed": false
+                },
+                {
+                  "subjectId": "drw",
+                  "name": "Drawing",
+                  "nameUrdu": null,
+                  "totalMarks": 20,
+                  "passMarks": 7,
+                  "countInTotal": false,
+                  "status": "ENTERED",
+                  "obtained": 12,
+                  "percentage": 60,
+                  "grade": "B",
+                  "failed": false
+                }
+              ],
+              "totalMarks": 425,
+              "obtainedMarks": 220,
+              "percentage": 51.76,
+              "grade": "F",
+              "remark": "Fail",
+              "result": "FAIL",
+              "failedSubjectIds": ["mat"],
+              "absentSubjectIds": ["mat"],
+              "missingSubjectIds": [],
+              "classPosition": null,
+              "sectionPosition": null,
+              "character": "",
+              "remarks": "",
+              "regularity": "",
+              "indicators": {},
+              "complete": true
+            },
+            "subjects": [
+              {
+                "subjectId": "mat",
+                "name": "Maths",
+                "obtained": null,
+                "totalMarks": 100,
+                "absent": true
+              }
+            ]
+          }
+        ],
+        "count": 2
+      },
+      {
+        "type": "statistics",
+        "summary": {
+          "students": 5,
+          "appeared": 4,
+          "passed": 2,
+          "failed": 2,
+          "absent": 1,
+          "passPercent": 50,
+          "averagePercent": 66.62
+        },
+        "gradeCounts": [
+          {
+            "grade": "A+",
+            "count": 2
+          },
+          {
+            "grade": "A",
+            "count": 0
+          },
+          {
+            "grade": "B",
+            "count": 0
+          },
+          {
+            "grade": "C",
+            "count": 0
+          },
+          {
+            "grade": "D",
+            "count": 0
+          },
+          {
+            "grade": "E",
+            "count": 0
+          },
+          {
+            "grade": "F",
+            "count": 2
+          }
+        ],
+        "subjects": [
+          {
+            "subjectId": "eng",
+            "name": "English",
+            "totalMarks": 100,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 3,
+            "failed": 1,
+            "passPercent": 75,
+            "highest": 88,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 30,
+            "lowestNames": ["Hamza Khan"],
+            "average": 65.25,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 1
+              },
+              {
+                "grade": "A",
+                "count": 1
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 0
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "subjectId": "urd",
+            "name": "Urdu",
+            "totalMarks": 100,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 82,
+            "highestNames": ["Ali Raza"],
+            "lowest": 55,
+            "lowestNames": ["Hamza Khan"],
+            "average": 71.63,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 1
+              },
+              {
+                "grade": "A",
+                "count": 2
+              },
+              {
+                "grade": "B",
+                "count": 0
+              },
+              {
+                "grade": "C",
+                "count": 1
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "subjectId": "mat",
+            "name": "Maths",
+            "totalMarks": 100,
+            "appeared": 3,
+            "absent": 2,
+            "passed": 2,
+            "failed": 1,
+            "passPercent": 66.67,
+            "highest": 95,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 28,
+            "lowestNames": ["Hamza Khan"],
+            "average": 71.33,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 2
+              },
+              {
+                "grade": "A",
+                "count": 0
+              },
+              {
+                "grade": "B",
+                "count": 0
+              },
+              {
+                "grade": "C",
+                "count": 0
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "subjectId": "sci",
+            "name": "Science",
+            "totalMarks": 75,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 70,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 40,
+            "lowestNames": ["Hamza Khan"],
+            "average": 55,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 2
+              },
+              {
+                "grade": "A",
+                "count": 0
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 1
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "subjectId": "isl",
+            "name": "Islamiat",
+            "totalMarks": 50,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 45,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 30,
+            "lowestNames": ["Hamza Khan"],
+            "average": 37.75,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 2
+              },
+              {
+                "grade": "A",
+                "count": 1
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 0
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "subjectId": "drw",
+            "name": "Drawing",
+            "totalMarks": 20,
+            "appeared": 4,
+            "absent": 1,
+            "passed": 4,
+            "failed": 0,
+            "passPercent": 100,
+            "highest": 18,
+            "highestNames": ["Sara Bibi"],
+            "lowest": 10,
+            "lowestNames": ["Hamza Khan"],
+            "average": 13.75,
+            "gradeCounts": [
+              {
+                "grade": "A+",
+                "count": 1
+              },
+              {
+                "grade": "A",
+                "count": 1
+              },
+              {
+                "grade": "B",
+                "count": 1
+              },
+              {
+                "grade": "C",
+                "count": 1
+              },
+              {
+                "grade": "D",
+                "count": 0
+              },
+              {
+                "grade": "E",
+                "count": 0
+              },
+              {
+                "grade": "F",
+                "count": 0
+              }
+            ]
+          }
+        ],
+        "sections": [
+          {
+            "sectionId": "s5a",
+            "sectionName": "A",
+            "appeared": 3,
+            "passed": 1,
+            "passPercent": 33.33,
+            "averagePercent": 59.21
+          },
+          {
+            "sectionId": "s5b",
+            "sectionName": "B",
+            "appeared": 1,
+            "passed": 1,
+            "passPercent": 100,
+            "averagePercent": 88.82
+          }
+        ],
+        "top": [
+          {
+            "studentId": "sara",
+            "studentName": "Sara Bibi",
+            "sectionName": "B",
+            "percentage": 88.82,
+            "position": 1
+          },
+          {
+            "studentId": "ali",
+            "studentName": "Ali Raza",
+            "sectionName": "A",
+            "percentage": 82.82,
+            "position": 2
+          }
+        ]
+      }
+    ]
+  }
+}

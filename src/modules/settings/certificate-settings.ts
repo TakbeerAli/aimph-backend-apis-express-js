@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { requirePermission } from '../../common/permissions.js';
 import { z } from 'zod';
 import { diffFields, writeAudit } from '../../common/audit.js';
 import { authUser, requireRole, type AuthUser } from '../../common/middleware/auth.js';
@@ -92,11 +93,15 @@ export const removeStamp = (user: AuthUser) =>
 /* ---------- Routes: /api/v1/settings/certificate (Admin only) ---------- */
 
 export const certificateSettingsRouter = Router();
+// Reading them is needed to print certificates; changing them stays with the Admin.
+certificateSettingsRouter.get(
+  '/',
+  requirePermission('CERTIFICATES'),
+  async (_req: Request, res: Response) => {
+    sendData(res, await getCertificateSettings());
+  },
+);
 certificateSettingsRouter.use(requireRole('ADMIN'));
-
-certificateSettingsRouter.get('/', async (_req: Request, res: Response) => {
-  sendData(res, await getCertificateSettings());
-});
 
 certificateSettingsRouter.patch(
   '/',

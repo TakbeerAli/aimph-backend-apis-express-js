@@ -121,18 +121,19 @@ Base path `/api/v1`, JSON only, `Authorization: Bearer <accessToken>`. Full list
 - Success: `{ "data": … }` · lists: `{ "data": { items, page, limit, total } }` (`?page=&limit=` up to 200, `?sort=field|-field`)
 - Error: `{ "error": { "code": "AMOUNT_EXCEEDS_BALANCE", "message": "…", "details": {} } }`
 
-| Area                 | Endpoints                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------ |
-| Auth                 | login, refresh (rotating), logout, me, change-password                                                 |
-| Users (Admin)        | list, reset password, sign out                                                                         |
-| Teachers (Admin)     | list (+ sections without a teacher), create (phone code T01…), update sections/active, reset, sign out |
-| Setup                | settings, sessions (+ set-current), classes and sections, fee structures (+ copy)                      |
-| Students             | search, profile, fee history, admit, edit (version), change section, withdraw, promote, import         |
-| Vouchers             | generate (+ preview), list (overdue filter), by number, fine, waive, cancel, opening balances          |
-| Payments             | collect (idempotent by `_id`), list, by receipt, reverse, needs-review, resolve                        |
-| Reports              | dashboard, daily collection, collection, class-wise, defaulters, status list, previous-session dues    |
-| Sync                 | `POST /sync/push`, `GET /sync/pull?since=&limit=`                                                      |
-| Certificates (Admin) | settings (principal, signature/stamp upload), check, issue, list/search, detail, reprint, cancel       |
+| Area                 | Endpoints                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth                 | login, refresh (rotating), logout, me, change-password                                                                                              |
+| Users (Admin)        | list, reset password, sign out                                                                                                                      |
+| Teachers (Admin)     | list (+ sections without a teacher), create (phone code T01…), update sections/active, reset, sign out                                              |
+| Setup                | settings, sessions (+ set-current), classes and sections, fee structures (+ copy)                                                                   |
+| Students             | search, profile, fee history, admit, edit (version), change section, withdraw, promote, import                                                      |
+| Vouchers             | generate (+ preview), list (overdue filter), by number, fine, waive, cancel, opening balances                                                       |
+| Payments             | collect (idempotent by `_id`), list, by receipt, reverse, needs-review, resolve                                                                     |
+| Reports              | dashboard, daily collection, collection, class-wise, defaulters, status list, previous-session dues                                                 |
+| Sync                 | `POST /sync/push`, `GET /sync/pull?since=&limit=`                                                                                                   |
+| Certificates (Admin) | settings (principal, signature/stamp upload), check, issue, list/search, detail, reprint, cancel                                                    |
+| Results              | result settings, subjects, class subjects (+ copy), exams (open, lock, reopen, publish), marks, notes, progress, results, correct-mark, six reports |
 
 ## How the important parts work
 
@@ -230,6 +231,46 @@ Admin sees every section; a teacher only their own (`403 SECTION_NOT_ASSIGNED` o
 - `GET /attendance/register?sectionId=&month=YYYY-MM` – the monthly register: header (school, section, class
   teacher, working days, marked, not marked), each day's mark (S weekend, H holiday, · not marked) and a row
   per student with cells P / A / L / Lt and totals.
+
+## Results (exams, marks, reports)
+
+Admin creates an exam for some classes, sets each class's subjects (total and pass marks), opens it for marks,
+locks it and publishes it. Teachers enter marks for their own sections, also offline. The numbers come from one
+pure calculation engine shared with the app.
+
+**Life cycle:** `DRAFT → MARKS_OPEN → LOCKED → PUBLISHED`.
+
+- `POST /exams/:id/open` copies the class subjects, the grade scale and the positions rule into the exam
+  (`subjectsSnapshot`, `gradeScaleSnapshot`, `ruleSnapshot`). Later changes to settings or class subjects never
+  change that exam. A class with no subjects → `422 NO_SUBJECTS_CONFIGURED`.
+- Marks and notes are accepted only while `MARKS_OPEN` (`409 EXAM_NOT_OPEN` before, `409 EXAM_LOCKED` after).
+- `POST /exams/:id/reopen` (LOCKED only) needs a reason; it is in the audit log.
+- `POST /exams/:id/publish` (LOCKED only): every student needs a status in every subject, otherwise
+  `422 RESULT_INCOMPLETE` with `details.missing` per section and subject. In one transaction it writes the
+  frozen `exam_results` (with class and section positions, character, attendance %) and the `headerSnapshot`
+  (school name, logo, principal and signature).
+- After publishing, `POST /exams/:id/results/:studentId/correct-mark` (Admin, reason required) changes one mark,
+  recomputes the class, bumps that student's `revision` and moves the others' positions.
+
+**Students in an exam** are those enrolled in the exam's classes on its **end date**, in the section they were in
+on that date. A mark keeps the class, section and roll number from when it was first entered.
+
+**Marks** are `ENTERED` (whole numbers or .5, up to the total), `ABSENT` or `EXEMPT`. `PUT /exams/:id/marks` and
+the `SAVE_MARK` sync operation are idempotent by (exam, student, subject): the same value again is a duplicate; a
+different value needs the `version` the phone last saw, otherwise `409 VERSION_CONFLICT` with the server's copy
+in `details.current`. Bulk saves return `{ accepted, rejected }` so one bad row never blocks the others. Teachers
+are limited to their own sections (`403 SECTION_NOT_ASSIGNED`) and pull only their sections' marks, notes and
+results.
+
+**Rules** (in `results.engine.ts`, tested with tests 1–8 and the shared fixtures): pass only if every counting
+subject is passed; any failed or absent counting subject → FAIL; absent in every counting subject → ABSENT.
+Percentages are rounded half-up to 2 decimals; grades use the exact value. Positions use competition ranking
+(1, 2, 2, 4), for passed students only by default. Subjects with `countInTotal: false` are shown but not counted.
+
+Endpoints: `/result-settings`, `/subjects`, `/class-subjects` (+ `/copy`), `/exams` (+ open, lock, reopen,
+publish, marks, notes, progress, results, results/:studentId, correct-mark, reports/:type). The six reports
+(`class-wise`, `subject-wise`, `gazette`, `failed`, `absent`, `statistics`) are built by the same engine the app
+uses, so the phone shows the same numbers offline.
 
 ## Project structure
 
