@@ -1,4 +1,5 @@
 import type { ClientSession, QueryFilter } from 'mongoose';
+import { inScope, scopeCondition } from '../../common/permissions.js';
 import { diffFields, writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
@@ -143,22 +144,25 @@ export async function admitStudent(user: AuthUser, input: AdmitStudentInput): Pr
 }
 
 /** Students matching the filters; each has `currentDues` (owed on this session's vouchers). */
-/** Admin: every student. Teacher: only students currently in their sections. */
+/**
+ * Admin: every student. Teacher: students currently in their sections and the classes the
+ * Admin gave them (every student with the visitor, admission or certificate permission).
+ */
 export async function listStudents(user: AuthUser, query: ListStudentsQuery) {
   const filter: QueryFilter<StudentAttrs> = {};
-  if (user.role === 'TEACHER') {
-    filter['current.sectionId'] = query.sectionId
-      ? user.assignedSectionIds.includes(query.sectionId)
-        ? query.sectionId
-        : { $in: [] }
-      : { $in: user.assignedSectionIds };
+  const limited = scopeCondition(user.studentScope);
+  if (query.sectionId) {
+    filter['current.sectionId'] = inScope(user.studentScope, query.sectionId)
+      ? query.sectionId
+      : { $in: [] };
+  } else if (limited) {
+    filter['current.sectionId'] = limited;
   }
   if (query.status) filter.status = query.status;
   if (query.classId) filter['current.classId'] = query.classId;
-  if (query.sectionId && user.role !== 'TEACHER') filter['current.sectionId'] = query.sectionId;
   if (query.q) {
     // Every word must appear somewhere in name, father's name, admission no. or phone.
-    // "AMPH-1046" also finds students saved before the code was added to the search text.
+    // "APS&C-1046" or "AMPH-1046" also finds students whose search text has the other code.
     const words = query.q
       .toLowerCase()
       .split(/\s+/)
@@ -196,10 +200,10 @@ export async function listStudents(user: AuthUser, query: ListStudentsQuery) {
   return pageResult(items, total, query);
 }
 
-/** A teacher may open only students currently in their sections. */
+/** A teacher may open only students in their sections and given classes. */
 export async function getStudent(user: AuthUser, id: string): Promise<StudentDoc> {
   const student = await findStudentOrThrow(id);
-  if (user.role === 'TEACHER' && !user.assignedSectionIds.includes(student.current.sectionId)) {
+  if (!inScope(user.studentScope, student.current.sectionId)) {
     throw new AppError('SECTION_NOT_ASSIGNED', 'This student is not in your sections.');
   }
   return student;

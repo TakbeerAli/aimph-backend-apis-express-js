@@ -73,7 +73,7 @@ describe('students', () => {
         version: 1,
       });
       expect(student.searchText).toBe(
-        'ali raza ahmed raza 1001 amph-1001 +923451112233 923451112233 03451112233',
+        'ali raza ahmed raza 1001 aps&c-1001 +923451112233 923451112233 03451112233',
       );
       expect(await AuditLog.countDocuments({ action: 'STUDENT_CREATE' })).toBe(1);
     });

@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import mongoose from 'mongoose';
 import request from 'supertest';
-import type { AuthUser } from '../src/common/middleware/auth.js';
+import { staticScopes, type AuthUser } from '../src/common/middleware/auth.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { createClass } from '../src/modules/classes/classes.service.js';
 import { newId } from '../src/common/utils/ids.js';
@@ -80,6 +80,7 @@ export const asAuthUser = (user: UserDoc): AuthUser => ({
   deviceCode: user.deviceCode,
   assignedSectionIds: user.assignedSectionIds,
   studentIds: user.studentIds,
+  ...staticScopes(user),
 });
 
 /**

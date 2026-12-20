@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
-import { authUser, requireRole } from '../../common/middleware/auth.js';
+import { requirePermission } from '../../common/permissions.js';
+import { authUser } from '../../common/middleware/auth.js';
 import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
 import {
@@ -17,7 +18,7 @@ type IdReq = Request<{ id: string }>;
 
 /** /visitors: the visitor register. Admin only. */
 export const visitorsRouter = Router();
-visitorsRouter.use(requireRole('ADMIN'));
+visitorsRouter.use(requirePermission('VISITORS'));
 
 visitorsRouter.get(
   '/',

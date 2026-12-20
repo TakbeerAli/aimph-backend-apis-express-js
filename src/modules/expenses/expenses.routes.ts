@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
-import { authUser, requireRole } from '../../common/middleware/auth.js';
+import { requirePermission } from '../../common/permissions.js';
+import { authUser } from '../../common/middleware/auth.js';
 import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
 import {
@@ -23,7 +24,7 @@ type IdReq = Request<{ id: string }>;
 
 /** /expenses: the Income & Expense book. Admin only. */
 export const expensesRouter = Router();
-expensesRouter.use(requireRole('ADMIN'));
+expensesRouter.use(requirePermission('EXPENSES'));
 
 expensesRouter.get(
   '/',

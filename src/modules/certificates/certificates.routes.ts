@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
-import { authUser, requireRole } from '../../common/middleware/auth.js';
+import { requirePermission } from '../../common/permissions.js';
+import { authUser } from '../../common/middleware/auth.js';
 import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
 import {
@@ -26,7 +27,7 @@ import {
 
 // Mounted behind requireAuth in app.ts. Every certificate endpoint is Admin only.
 export const certificatesRouter = Router();
-certificatesRouter.use(requireRole('ADMIN'));
+certificatesRouter.use(requirePermission('CERTIFICATES'));
 
 certificatesRouter.post(
   '/check',

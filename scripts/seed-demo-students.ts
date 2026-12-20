@@ -10,7 +10,7 @@
  */
 import { parseArgs } from 'node:util';
 import { env } from '../src/config/env.js';
-import type { AuthUser } from '../src/common/middleware/auth.js';
+import { staticScopes, type AuthUser } from '../src/common/middleware/auth.js';
 import { connectDb, disconnectDb } from '../src/db/connect.js';
 import { SchoolClass } from '../src/modules/classes/classes.model.js';
 import { AcademicSession } from '../src/modules/sessions/sessions.model.js';
@@ -217,6 +217,7 @@ async function main(): Promise<void> {
       deviceCode: admin.deviceCode,
       assignedSectionIds: [],
       studentIds: [],
+      ...staticScopes({ role: admin.role, assignedSectionIds: [] }),
     };
     const session = await AcademicSession.findOne({ isCurrent: true }).lean();
     if (!session) throw new Error('There is no current session.');

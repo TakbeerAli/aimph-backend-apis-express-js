@@ -1,3 +1,4 @@
+import { CLASS_PERMISSIONS, PERMISSIONS } from '../../common/permissions.js';
 import { z } from 'zod';
 import { pageQuery } from '../../common/utils/pagination.js';
 import { phoneSchema } from '../../common/utils/phone.js';
@@ -29,6 +30,39 @@ const assignedSectionIds = z
   .max(100)
   .transform((ids) => [...new Set(ids)]);
 
+/** Permissions the Admin gives a teacher (attendance and fees: all classes or chosen ones). */
+const permissions = z
+  .array(
+    z.object({
+      key: z.enum(PERMISSIONS),
+      allClasses: z.boolean().default(false),
+      classIds: z
+        .array(id)
+        .max(50)
+        .default([])
+        .transform((ids) => [...new Set(ids)]),
+    }),
+  )
+  .max(PERMISSIONS.length)
+  .refine((list) => new Set(list.map((g) => g.key)).size === list.length, {
+    message: 'Give each permission only once.',
+  })
+  .refine(
+    (list) =>
+      list.every(
+        (g) => !CLASS_PERMISSIONS.includes(g.key) || g.allClasses || g.classIds.length > 0,
+      ),
+    { message: 'For attendance and fee collection choose all classes or at least one class.' },
+  )
+  // Classes only matter for attendance and fees.
+  .transform((list) =>
+    list.map((g) =>
+      CLASS_PERMISSIONS.includes(g.key)
+        ? { ...g, classIds: g.allClasses ? [] : g.classIds }
+        : { ...g, allClasses: false, classIds: [] },
+    ),
+  );
+
 export const userIdParams = z.object({ id });
 
 export const listUsersQuery = pageQuery(['fullName', 'username', 'createdAt'], 'fullName');
@@ -43,10 +77,17 @@ export const createTeacherBody = z.object({
   password: newPassword,
   phone: phone.optional(),
   assignedSectionIds: assignedSectionIds.default([]),
+  permissions: permissions.default([]),
 });
 
 export const updateTeacherBody = z
-  .object({ fullName, isActive: z.boolean(), assignedSectionIds, phone: phone.nullable() })
+  .object({
+    fullName,
+    isActive: z.boolean(),
+    assignedSectionIds,
+    phone: phone.nullable(),
+    permissions,
+  })
   .partial()
   .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to update.' });
 

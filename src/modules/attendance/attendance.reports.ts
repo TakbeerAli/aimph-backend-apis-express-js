@@ -1,4 +1,5 @@
 import { AppError } from '../../common/errors.js';
+import { inScope } from '../../common/permissions.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
 import { todayString } from '../../common/utils/dates.js';
 import { dayInfo, eachDay, monthRange, type DayInfo } from '../calendar/calendar.rules.js';
@@ -37,7 +38,7 @@ async function visibleSections(user: AuthUser) {
     for (const s of t.assignedSectionIds) teacherOf.set(s, { _id: t._id, fullName: t.fullName });
   }
   return sections
-    .filter((s) => user.role === 'ADMIN' || user.assignedSectionIds.includes(s.sectionId))
+    .filter((s) => inScope(user.attendanceScope, s.sectionId))
     .map((s) => ({ ...s, teacher: teacherOf.get(s.sectionId) ?? null }));
 }
 

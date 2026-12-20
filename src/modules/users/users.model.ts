@@ -1,4 +1,5 @@
 import mongoose, { Schema, type HydratedDocument } from 'mongoose';
+import { PERMISSIONS, type PermissionGrant } from '../../common/permissions.js';
 import { newId } from '../../common/utils/ids.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 
@@ -22,6 +23,11 @@ export interface UserAttrs extends SyncFields {
   assignedSectionIds: string[];
   /** Parent: the children this login may see. */
   studentIds: string[];
+  /**
+   * Teacher: extra permissions from the Admin, e.g. attendance or fee collection for more
+   * classes (or all), the visitor register, admissions, certificates, income & expense.
+   */
+  permissions: PermissionGrant[];
   /**
    * Sync bookkeeping (never sent to phones). sectionsAddedSeq: when a section was last given
    * to this teacher; their phone must pull again from 0 to get its older records.
@@ -68,6 +74,17 @@ const userSchema = new Schema<UserAttrs>(
     },
     assignedSectionIds: { type: [String], default: [] },
     studentIds: { type: [String], default: [] },
+    permissions: {
+      type: [
+        {
+          _id: false,
+          key: { type: String, enum: PERMISSIONS, required: true },
+          allClasses: { type: Boolean, default: false },
+          classIds: { type: [String], default: [] },
+        },
+      ],
+      default: [],
+    },
     sectionsAddedSeq: { type: Number, default: 0 },
     revokedSections: {
       type: [{ _id: false, sectionId: { type: String, required: true }, seq: Number }],
