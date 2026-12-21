@@ -462,12 +462,26 @@ const routes: Route[] = [
   r('post', '/parent/complaints/{id}/replies', 'Parents', 'Add to a complaint', 'parent', {
     body: replyBody,
   }),
-  r('get', '/expenses', 'Income & Expense', 'Entries and totals of a month', 'admin', {
-    query: monthEntriesQuery,
-  }),
-  r('get', '/expenses/summary', 'Income & Expense', 'Month-by-month totals of a year', 'admin', {
-    query: yearSummaryQuery,
-  }),
+  r(
+    'get',
+    '/expenses',
+    'Income & Expense',
+    'Entries and totals of a month (income includes fee collection)',
+    'admin',
+    {
+      query: monthEntriesQuery,
+    },
+  ),
+  r(
+    'get',
+    '/expenses/summary',
+    'Income & Expense',
+    'Month-by-month totals of a year (income includes fee collection)',
+    'admin',
+    {
+      query: yearSummaryQuery,
+    },
+  ),
   r('post', '/expenses', 'Income & Expense', 'Add income or expense', 'admin', {
     body: createEntryBody,
   }),

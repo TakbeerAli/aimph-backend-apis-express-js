@@ -4,6 +4,7 @@ import { newId } from '../../common/utils/ids.js';
 /*
  * Income & Expense book (Admin only): money in and out other than fee collection, e.g. a
  * donation (income) or electricity bill (expense). Amounts are whole PKR. Online only.
+ * Fee collection is added to the book's income totals from the receipts (expenses.service).
  * Deleted entries are kept with isDeleted (and left out of every list and total).
  */
 
