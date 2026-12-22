@@ -32,6 +32,7 @@ import { parentRouter } from './modules/parents/parents.routes.js';
 import { complaintsRouter } from './modules/complaints/complaints.routes.js';
 import { expensesRouter } from './modules/expenses/expenses.routes.js';
 import { visitorsRouter } from './modules/visitors/visitors.routes.js';
+import { assistantRouter } from './modules/assistant/assistant.routes.js';
 import {
   classSubjectsRouter,
   examsRouter,
@@ -99,6 +100,7 @@ export function createApp(): Express {
   api.use('/subjects', ...authed, subjectsRouter);
   api.use('/class-subjects', ...authed, classSubjectsRouter);
   api.use('/exams', ...authed, examsRouter);
+  api.use('/assistant', ...authed, assistantRouter);
   api.use('/parent', ...parentOnly, parentRouter);
   app.use('/api/v1', api);
 

@@ -27,6 +27,7 @@ import {
   updateEntryBody,
   yearSummaryQuery,
 } from '../modules/expenses/expenses.schemas.js';
+import { chatBody } from '../modules/assistant/assistant.schemas.js';
 import {
   createVisitorBody,
   listVisitorsQuery,
@@ -489,6 +490,16 @@ const routes: Route[] = [
     body: updateEntryBody,
   }),
   r('delete', '/expenses/{id}', 'Income & Expense', 'Delete an entry', 'admin'),
+  r(
+    'post',
+    '/assistant/chat',
+    'Assistant',
+    'Ask a question about the school data (Groq)',
+    'admin',
+    {
+      body: chatBody,
+    },
+  ),
   r('get', '/visitors', 'Visitors', 'Visits of a month (search with q)', 'admin', {
     query: listVisitorsQuery,
   }),

@@ -47,6 +47,10 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+    /** Groq API key for the data assistant. When unset, /assistant answers SERVICE_UNAVAILABLE. */
+    GROQ_API_KEY: z.string().min(1).optional(),
+    /** Groq chat model with tool calling. */
+    GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
