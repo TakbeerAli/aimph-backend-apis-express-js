@@ -159,7 +159,24 @@ export async function listStudents(user: AuthUser, query: ListStudentsQuery) {
     filter['current.sectionId'] = limited;
   }
   if (query.status) filter.status = query.status;
-  if (query.classId) filter['current.classId'] = query.classId;
+  // Old register students left without ever having a class here, only the one they joined in.
+  const recordClassId =
+    query.recordClassId ??
+    (query.status === 'WITHDRAWN' && !query.sectionId ? query.classId : undefined);
+  if (recordClassId) {
+    filter.$or = [
+      { 'current.classId': recordClassId },
+      { fromRegister: true, admissionClassId: recordClassId },
+    ];
+  } else if (query.classId) {
+    filter['current.classId'] = query.classId;
+  }
+  if (query.admittedFrom || query.admittedTo) {
+    filter.admissionDate = {
+      ...(query.admittedFrom && { $gte: query.admittedFrom }),
+      ...(query.admittedTo && { $lte: query.admittedTo }),
+    };
+  }
   if (query.q) {
     // Every word must appear somewhere in name, father's name, admission no. or phone.
     // "APS&C-1046" or "AMPH-1046" also finds students whose search text has the other code.

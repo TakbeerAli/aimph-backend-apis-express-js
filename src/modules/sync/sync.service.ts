@@ -14,6 +14,13 @@ import { User } from '../users/users.model.js';
 import { saveMarkPayload, saveNotePayload } from '../results/results.schemas.js';
 import { saveMarkFromSync, saveNoteFromSync } from '../results/results.service.js';
 import {
+  deleteTestPayload,
+  saveTestMarkPayload,
+  saveTestPayload,
+  submitTestPayload,
+} from '../tests/tests.schemas.js';
+import * as tests from '../tests/tests.service.js';
+import {
   SYNC_OPERATION_TYPES,
   updateStudentPayload,
   type PullQuery,
@@ -102,6 +109,29 @@ async function applyOperation(user: AuthUser, op: SyncOperation): Promise<SyncRe
       const note = await saveNoteFromSync(user, examId, item);
       return { opId: op.opId, status: 'APPLIED', record: note.toJSON() };
     }
+    case 'SAVE_TEST': {
+      // Created or changed offline. The same test sent again is DUPLICATE.
+      const { test, duplicate } = await tests.saveTestFromSync(
+        user,
+        saveTestPayload.parse(op.payload),
+      );
+      return { opId: op.opId, status: duplicate ? 'DUPLICATE' : 'APPLIED', record: test.toJSON() };
+    }
+    case 'SAVE_TEST_MARK': {
+      const { testId, ...item } = saveTestMarkPayload.parse(op.payload);
+      const mark = await tests.saveMarkFromSync(user, testId, item);
+      return { opId: op.opId, status: 'APPLIED', ...(mark && { record: mark.toJSON() }) };
+    }
+    case 'SUBMIT_TEST': {
+      const { testId, markAbsent } = submitTestPayload.parse(op.payload);
+      const { test, duplicate } = await tests.submitTest(user, testId, markAbsent);
+      return { opId: op.opId, status: duplicate ? 'DUPLICATE' : 'APPLIED', record: test.toJSON() };
+    }
+    case 'DELETE_TEST': {
+      const { testId } = deleteTestPayload.parse(op.payload);
+      const test = await tests.deleteTest(user, testId);
+      return { opId: op.opId, status: 'APPLIED', record: test.toJSON() };
+    }
     case 'UPDATE_STUDENT': {
       // A stale version is rejected with the server copy; the Admin re-applies the edit.
       const { id, version, changes } = updateStudentPayload.parse(op.payload);
@@ -182,6 +212,9 @@ const PULLED = [
   'marks',
   'exam_student_notes',
   'exam_results',
+  'tests',
+  'test_marks',
+  'test_roster',
 ] as const;
 type PulledCollection = (typeof PULLED)[number];
 
@@ -211,19 +244,32 @@ export interface PullResult {
  * Each collection and what this user may receive from it. Pull reads raw documents, so
  * anything secret must be excluded here explicitly.
  */
-function sources(user: AuthUser): {
+interface Source {
   name: PulledCollection;
+  /** The MongoDB collection, when it is not `name` (test_roster reads students). */
+  collection?: string;
   filter: mongo.Filter<PulledDoc>;
-  projection?: Record<string, 0>;
-}[] {
+  projection?: Record<string, 0 | 1>;
+}
+
+/** Teachers test any class: every student, with only the fields a test needs. */
+const ROSTER_FIELDS = {
+  fullName: 1,
+  'guardian.fatherName': 1,
+  'current.classId': 1,
+  'current.sectionId': 1,
+  'current.rollNo': 1,
+  status: 1,
+  admissionDate: 1,
+  version: 1,
+  syncSeq: 1,
+} as const;
+
+function sources(user: AuthUser): Source[] {
   // A teacher's own sections plus the classes the Admin gave them (all, for some permissions).
   const teacher = user.role === 'TEACHER' && !user.studentScope.all;
   const mine = { $in: user.studentScope.sectionIds };
-  const all: {
-    name: PulledCollection;
-    filter: mongo.Filter<PulledDoc>;
-    projection?: Record<string, 0>;
-  }[] = [
+  const all: Source[] = [
     { name: 'academic_sessions', filter: {} },
     { name: 'classes', filter: {} },
     // A teacher's phone gets only their sections' students, vouchers and payments.
@@ -274,6 +320,20 @@ function sources(user: AuthUser): {
       name,
       filter: user.role === 'TEACHER' ? { sectionId: { $in: user.assignedSectionIds } } : {},
     })),
+    // Tests: the Admin gets all, a teacher only their own tests and those tests' marks.
+    { name: 'tests', filter: user.role === 'TEACHER' ? { teacherId: user.id } : {} },
+    { name: 'test_marks', filter: user.role === 'TEACHER' ? { teacherId: user.id } : {} },
+    // Teacher only: the roster of every class (old register students who left are not needed).
+    ...(user.role === 'TEACHER'
+      ? [
+          {
+            name: 'test_roster' as const,
+            collection: 'students',
+            filter: { $or: [{ status: 'ACTIVE' }, { fromRegister: { $ne: true } }] },
+            projection: ROSTER_FIELDS,
+          },
+        ]
+      : []),
   ];
   return hasPermission(user, 'CERTIFICATES')
     ? all
@@ -305,9 +365,9 @@ async function sectionChanges(
  */
 export async function pull(user: AuthUser, query: PullQuery): Promise<PullResult> {
   const batches = await Promise.all(
-    sources(user).map(async ({ name, filter, projection }) => {
+    sources(user).map(async ({ name, collection, filter, projection }) => {
       const docs = await mongoose.connection
-        .collection<PulledDoc>(name)
+        .collection<PulledDoc>(collection ?? name)
         .find({ ...filter, syncSeq: { $gt: query.since } }, { projection: projection ?? {} })
         .sort({ syncSeq: 1 })
         .limit(query.limit + 1)
@@ -317,7 +377,12 @@ export async function pull(user: AuthUser, query: PullQuery): Promise<PullResult
   );
 
   const merged = batches.flat().sort((a, b) => a.doc.syncSeq - b.doc.syncSeq);
-  const page = merged.slice(0, query.limit);
+  // test_roster shares syncSeq values with students: never cut between the two copies.
+  let size = Math.min(query.limit, merged.length);
+  while (size < merged.length && merged[size]!.doc.syncSeq === merged[size - 1]!.doc.syncSeq) {
+    size += 1;
+  }
+  const page = merged.slice(0, size);
 
   const changes = Object.fromEntries(PULLED.map((name) => [name, [] as PulledDoc[]])) as Record<
     PulledCollection,
@@ -329,7 +394,7 @@ export async function pull(user: AuthUser, query: PullQuery): Promise<PullResult
   return {
     changes,
     nextSince: page.at(-1)?.doc.syncSeq ?? query.since,
-    hasMore: merged.length > query.limit,
+    hasMore: merged.length > page.length,
     ...(await sectionChanges(user, query.since)),
   };
 }

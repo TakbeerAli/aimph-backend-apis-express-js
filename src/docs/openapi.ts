@@ -1,4 +1,16 @@
 import {
+  classReportQuery as testClassReportQuery,
+  correctMarkBody as testCorrectMarkBody,
+  createTestBody,
+  deleteBody as testDeleteBody,
+  listTestsQuery,
+  putMarksBody as putTestMarksBody,
+  reasonBody as testReasonBody,
+  submitBody as testSubmitBody,
+  testFilters,
+  updateTestBody,
+} from '../modules/tests/tests.schemas.js';
+import {
   calendarMonthQuery,
   createEventBody,
   deleteEventQuery,
@@ -743,6 +755,52 @@ const routes: Route[] = [
 
   r('post', '/sync/push', 'Sync', 'Apply queued offline operations', 'any', { body: pushBody }),
   r('get', '/sync/pull', 'Sync', 'Changes since a syncSeq, paged', 'any', { query: pullQuery }),
+
+  r('get', '/tests', 'Tests', 'Tests (Admin: all, teacher: own), filtered and paged', 'any', {
+    query: listTestsQuery,
+  }),
+  r('post', '/tests', 'Tests', 'Create a test (idempotent by _id; any class)', 'any', {
+    body: createTestBody,
+  }),
+  r('get', '/tests/subjects', 'Tests', 'Subject names already used (suggestions)', 'any'),
+  r('get', '/tests/{id}', 'Tests', 'A test with its marks and summary', 'any'),
+  r('patch', '/tests/{id}', 'Tests', 'Change a test in progress (needs version)', 'any', {
+    body: updateTestBody,
+  }),
+  r(
+    'delete',
+    '/tests/{id}',
+    'Tests',
+    'Delete (teacher: own in progress; Admin: any, reason)',
+    'any',
+    {
+      body: testDeleteBody,
+    },
+  ),
+  r('put', '/tests/{id}/marks', 'Tests', 'Save marks (accepted and rejected rows)', 'any', {
+    body: putTestMarksBody,
+  }),
+  r('post', '/tests/{id}/submit', 'Tests', 'Submit (TEST_INCOMPLETE if marks are missing)', 'any', {
+    body: testSubmitBody,
+  }),
+  r('post', '/tests/{id}/reopen', 'Tests', 'Reopen a submitted test (reason)', 'admin', {
+    body: testReasonBody,
+  }),
+  r('post', '/tests/{id}/correct-mark', 'Tests', 'Correct one mark (reason, audited)', 'admin', {
+    body: testCorrectMarkBody,
+  }),
+  r('get', '/tests/reports/overview', 'Tests', 'Tests taken, in progress, average', 'admin', {
+    query: testFilters,
+  }),
+  r('get', '/tests/reports/class', 'Tests', 'Class report: students x tests', 'admin', {
+    query: testClassReportQuery,
+  }),
+  r('get', '/tests/reports/student/{studentId}', 'Tests', 'One student by subject', 'admin', {
+    query: testFilters,
+  }),
+  r('get', '/tests/reports/teachers', 'Tests', 'Tests per teacher (who is not testing)', 'admin', {
+    query: testFilters,
+  }),
 ];
 
 type JsonSchema = Record<string, unknown> & {

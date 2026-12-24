@@ -69,7 +69,10 @@ export type AuditAction =
   | 'MARK_CORRECTION'
   | 'SUBJECT_CHANGE'
   | 'CLASS_SUBJECTS_CHANGE'
-  | 'RESULT_SETTINGS_UPDATE';
+  | 'RESULT_SETTINGS_UPDATE'
+  | 'TEST_REOPEN'
+  | 'TEST_MARK_CORRECT'
+  | 'TEST_DELETE';
 
 export interface AuditEntry {
   action: AuditAction;

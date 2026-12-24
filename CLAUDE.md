@@ -20,6 +20,21 @@ Notes for working on this codebase. README.md has the full feature descriptions.
 - Every new endpoint goes into `src/docs/openapi.ts` (the docs test counts them and calls each path).
 - Do not change fee, attendance or certificate logic when working on another module.
 
+## Tests module (daily / weekly / monthly class tests)
+
+Files: `src/modules/tests/`: `tests.engine.ts`, `tests.models.ts`, `tests.schemas.ts`, `tests.service.ts`,
+`tests.routes.ts` and tests. Separate from the Result module: no grades, positions or pass/fail, never added to
+exam results.
+
+- `tests.engine.ts` is pure (no imports) and copied byte for byte to `AlMahdiApp/src/schoolTests/engine.ts`
+  (same steps as the result engine; the app's `.prettierignore` skips it; `tests.engine.test.ts` fails if the copies differ).
+- Life cycle: `IN_PROGRESS -> SUBMITTED`; Admin can reopen or correct a mark (reason, audited) and soft-delete (reason).
+- A teacher sees only their own tests (`TEST_NOT_FOUND` for others). Teachers pull `test_roster` (every active
+  student, few fields) so they can test any class, not only their own sections.
+- Marks: whole or .5 up to the total; empty = not entered (never zero); low = below 40%, shown in red only.
+- Sync ops: `SAVE_TEST`, `SAVE_TEST_MARK`, `SUBMIT_TEST`, `DELETE_TEST`. The app holds a test's later ops while
+  its `SAVE_TEST` is refused.
+
 ## Result module
 
 Files: `src/modules/results/` — `results.engine.ts`, `results.models.ts`, `results.schemas.ts`,
