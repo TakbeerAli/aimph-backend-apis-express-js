@@ -272,6 +272,26 @@ publish, marks, notes, progress, results, results/:studentId, correct-mark, repo
 (`class-wise`, `subject-wise`, `gazette`, `failed`, `absent`, `statistics`) are built by the same engine the app
 uses, so the phone shows the same numbers offline.
 
+## Tests (daily, weekly and monthly class tests)
+
+Any teacher can create a quick test for any class (or one section), enter marks (also offline) and submit it.
+The Admin sees every test, the overview and three reports. Kept apart from Results: no grades, positions or
+pass/fail, and never added to an exam result.
+
+- `POST /tests` (idempotent by `_id`; date not in the future (`422 TEST_DATE_IN_FUTURE`) or before the session),
+  `PATCH /tests/:id` (version; total cannot go below the highest mark: `422 TOTAL_BELOW_ENTERED_MARKS`; class and
+  section only before any marks), `DELETE /tests/:id` (teacher: own test in progress; Admin: any, with a reason).
+- `PUT /tests/:id/marks` returns `{ accepted, rejected }` (for example "Maximum is 20"). Status `PRESENT` (whole or .5)
+  or `ABSENT`; `EMPTY` removes a mark.
+- `POST /tests/:id/submit`: every student active in the class/section and admitted by the test date needs a mark,
+  else `422 TEST_INCOMPLETE` with `details.missing`; `{ markAbsent: true }` marks the rest absent first.
+- Admin only: `POST /tests/:id/reopen`, `POST /tests/:id/correct-mark` (reason, audited),
+  `GET /tests/reports/overview|class|student/:studentId|teachers`.
+- `GET /tests`, `GET /tests/:id` (test, marks, summary, missing), `GET /tests/subjects` (suggestions).
+
+Averages come from raw marks: sum obtained / sum of totals of the tests the student sat (absent tests are left
+out), rounded half-up to 2 decimals. Below 40% is shown in red.
+
 ## Project structure
 
 ```

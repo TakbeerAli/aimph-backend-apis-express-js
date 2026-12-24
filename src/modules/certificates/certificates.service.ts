@@ -53,6 +53,20 @@ async function studentDetails(
   student: StudentDoc,
   session: ClientSession | null,
 ): Promise<StudentSnapshot> {
+  // Old register records may have gaps; a certificate must not guess them.
+  const record = student as Partial<StudentDoc>;
+  const missing = [
+    !record.gender && 'gender',
+    !record.dateOfBirth && 'date of birth',
+    !record.admissionDate && 'admission date',
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      `Add the ${missing.join(', ')} of ${student.fullName} first (Edit student).`,
+    );
+  }
+
   const admissionClassId = student.admissionClassId ?? student.classHistory[0]?.classId;
   const classIds = [
     ...new Set([student.current.classId, admissionClassId].filter((c): c is string => !!c)),

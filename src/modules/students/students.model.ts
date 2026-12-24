@@ -83,15 +83,27 @@ export interface StudentAttrs extends SyncFields {
   current: Placement;
   classHistory: Types.DocumentArray<ClassHistoryEntry>;
   withdrawal: Withdrawal | null;
+  /**
+   * True for old students copied from the school's Admission & Withdrawal Register
+   * (scripts/import-register.ts). The register has no gender, phone, section or leaving date,
+   * and some dates are empty: those stay empty here instead of being made up.
+   */
+  fromRegister?: boolean;
   searchText: string;
 }
 
 const int = { validator: Number.isInteger, message: '{PATH} must be a whole number' };
 
+/** Required, except on old register records (`this` is the student or one of its parts). */
+function unlessFromRegister(this: unknown): boolean {
+  const doc = this as { fromRegister?: boolean; $parent?: () => { fromRegister?: boolean } };
+  return !(doc.fromRegister ?? doc.$parent?.()?.fromRegister);
+}
+
 const placementFields = {
-  sessionId: { type: String, required: true },
-  classId: { type: String, required: true },
-  sectionId: { type: String, required: true },
+  sessionId: { type: String, required: unlessFromRegister },
+  classId: { type: String, required: unlessFromRegister },
+  sectionId: { type: String, required: unlessFromRegister },
   rollNo: { type: Number, min: 1, validate: int },
 } as const;
 
@@ -124,7 +136,7 @@ const guardianSchema = new Schema<Guardian>(
     fatherCnic: { type: String, trim: true },
     guardianName: { type: String, trim: true, maxlength: 80 },
     relation: { type: String, enum: RELATIONS, required: true },
-    phone: { type: String, required: true, trim: true },
+    phone: { type: String, required: unlessFromRegister, trim: true },
     emergencyPhone: { type: String, trim: true },
   },
   { _id: false },
@@ -147,13 +159,13 @@ const studentSchema = new Schema<StudentAttrs>(
     _id: { type: String, default: newId },
     admissionNo: { type: Number, required: true, unique: true, min: 1, validate: int },
     fullName: { type: String, required: true, trim: true, maxlength: 80 },
-    dateOfBirth: { type: Date, required: true },
-    gender: { type: String, enum: GENDERS, required: true },
+    dateOfBirth: { type: Date, required: unlessFromRegister },
+    gender: { type: String, enum: GENDERS, required: unlessFromRegister },
     bFormNo: { type: String, trim: true },
     photoUrl: { type: String, trim: true },
     previousSchool: { type: String, trim: true, maxlength: 120 },
-    admissionDate: { type: Date, required: true },
-    address: { type: String, required: true, trim: true, maxlength: 250 },
+    admissionDate: { type: Date, required: unlessFromRegister },
+    address: { type: String, required: unlessFromRegister, trim: true, maxlength: 250 },
     religion: { type: String, trim: true, maxlength: 30 },
     nationality: { type: String, trim: true, maxlength: 30, default: 'Pakistani' },
     placeOfBirth: { type: String, trim: true, maxlength: 60 },
@@ -163,6 +175,7 @@ const studentSchema = new Schema<StudentAttrs>(
     current: { type: new Schema<Placement>(placementFields, { _id: false }), required: true },
     classHistory: { type: [historySchema], required: true },
     withdrawal: { type: withdrawalSchema, default: null },
+    fromRegister: { type: Boolean },
     searchText: { type: String, required: true },
   },
   { collection: 'students', timestamps: true, versionKey: false },

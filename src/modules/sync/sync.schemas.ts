@@ -7,6 +7,10 @@ export const SYNC_OPERATION_TYPES = [
   'SAVE_ATTENDANCE',
   'SAVE_MARK',
   'SAVE_EXAM_NOTE',
+  'SAVE_TEST',
+  'SAVE_TEST_MARK',
+  'SUBMIT_TEST',
+  'DELETE_TEST',
 ] as const;
 export type SyncOperationType = (typeof SYNC_OPERATION_TYPES)[number];
 

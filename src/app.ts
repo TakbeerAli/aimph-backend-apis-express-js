@@ -1,3 +1,4 @@
+import { testsRouter } from './modules/tests/tests.routes.js';
 import { randomUUID } from 'node:crypto';
 import cors from 'cors';
 import express, { type Express } from 'express';
@@ -100,6 +101,7 @@ export function createApp(): Express {
   api.use('/subjects', ...authed, subjectsRouter);
   api.use('/class-subjects', ...authed, classSubjectsRouter);
   api.use('/exams', ...authed, examsRouter);
+  api.use('/tests', ...authed, testsRouter);
   api.use('/assistant', ...authed, assistantRouter);
   api.use('/parent', ...parentOnly, parentRouter);
   app.use('/api/v1', api);

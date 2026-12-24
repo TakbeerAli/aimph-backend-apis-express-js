@@ -133,6 +133,14 @@ export const listStudentsQuery = pageQuery(
   classId: id.optional(),
   sectionId: id.optional(),
   status: z.enum(STUDENT_STATUSES).optional(),
+  /**
+   * The class now, or for old register students the class they joined in. Used instead of
+   * `classId`, which only finds students who are in the class now.
+   */
+  recordClassId: id.optional(),
+  /** Admission date from/to, both days included. Students without a date are left out. */
+  admittedFrom: dateOnlySchema.optional(),
+  admittedTo: dateOnlySchema.optional(),
 });
 
 export const withdrawBody = z
