@@ -13,6 +13,7 @@ import {
 } from '../../common/utils/pagination.js';
 import { withTransaction } from '../../db/transaction.js';
 import { Student } from '../students/students.model.js';
+import { escapeRegex, studentSearchConditions } from '../students/students.search.js';
 import { User } from '../users/users.model.js';
 import { recalcVoucher } from '../vouchers/voucher.calc.js';
 import { Voucher, type VoucherDoc } from '../vouchers/vouchers.model.js';
@@ -422,7 +423,20 @@ export async function listPayments(
   if (query.method) filter.method = query.method;
   if (query.status) filter.status = query.status;
   if (query.studentId) filter.studentId = query.studentId;
-  if (query.q) filter.receiptNo = { $regex: query.q.toUpperCase().replace(/[^A-Z0-9-]/g, '') };
+  const and: QueryFilter<PaymentAttrs>[] = [];
+  if (query.q) {
+    // Receipt no., or the student's name, father's name, admission no. or phone.
+    const receipt = query.q.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const students = await Student.find({ $and: studentSearchConditions(query.q) }, { _id: 1 })
+      .limit(2000)
+      .lean();
+    and.push({
+      $or: [
+        ...(receipt ? [{ receiptNo: { $regex: escapeRegex(receipt) } }] : []),
+        { studentId: { $in: students.map((s) => s._id) } },
+      ],
+    });
+  }
   if (query.from || query.to) {
     filter.paidAt = {
       ...(query.from && { $gte: businessDayStart(query.from) }),
@@ -430,7 +444,8 @@ export async function listPayments(
     };
   }
   // Teacher: both conditions must hold, so asking for someone else's payments finds nothing.
-  if (user.role === 'TEACHER') filter.$and = [ownOnly(user)];
+  if (user.role === 'TEACHER') and.push(ownOnly(user));
+  if (and.length > 0) filter.$and = and;
 
   const [items, total] = await Promise.all([
     Payment.find(filter).sort(toMongoSort(query.sort)).skip(skipFor(query)).limit(query.limit),

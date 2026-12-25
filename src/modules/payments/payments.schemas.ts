@@ -79,7 +79,7 @@ export const listPaymentsQuery = pageQuery(
   method: z.enum(PAYMENT_METHODS).optional(),
   status: z.enum(PAYMENT_STATUSES).optional(),
   studentId: id.optional(),
-  q: z.string().trim().max(30).optional(),
+  q: z.string().trim().max(60).optional(),
 });
 
 export type CreatePaymentInput = z.infer<typeof createPaymentBody>;

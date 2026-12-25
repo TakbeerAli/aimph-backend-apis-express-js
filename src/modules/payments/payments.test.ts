@@ -564,6 +564,25 @@ describe('payments', () => {
       ]);
     });
 
+    it('searches by receipt no., student name, father name or admission no.', async () => {
+      const receipts = async (q: string, tokens = adminTokens) =>
+        (
+          (await get(tokens, `${api}?q=${encodeURIComponent(q)}`)).body.data.items as {
+            receiptNo: string;
+          }[]
+        )
+          .map((p) => p.receiptNo)
+          .sort();
+      const both = ['R-S1-00001', 'R-S2-00001'];
+      expect(await receipts('s2-00001')).toEqual(['R-S2-00001']);
+      expect(await receipts(ali.fullName.split(' ')[0]!.toLowerCase())).toEqual(both);
+      expect(await receipts(ali.guardian.fatherName)).toEqual(both);
+      expect(await receipts(String(ali.admissionNo))).toEqual(both);
+      expect(await receipts('nobody-like-this')).toEqual([]);
+      // A teacher still sees only their own payments.
+      expect(await receipts(ali.fullName, staff1Tokens)).toEqual(['R-S1-00001']);
+    });
+
     it('GET /vouchers/:id includes its payments', async () => {
       const res = await get(adminTokens, `/api/v1/vouchers/${v.aug}`);
       expect(res.body.data.voucherNo).toBe('AMPH-2608-1001');

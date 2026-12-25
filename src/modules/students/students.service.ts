@@ -4,7 +4,6 @@ import { diffFields, writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
 import { today } from '../../common/utils/dates.js';
-import { stripSchoolCode } from '../../common/utils/schoolCodes.js';
 import { pageResult, skipFor, toMongoSort } from '../../common/utils/pagination.js';
 import { incrementCounter, raiseCounterTo } from '../../db/counters.js';
 import { insertManySynced } from '../../db/syncPlugin.js';
@@ -23,8 +22,7 @@ import {
   type ListStudentsQuery,
   type UpdateStudentInput,
 } from './students.schemas.js';
-
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { studentSearchConditions } from './students.search.js';
 
 async function findStudentOrThrow(id: string, session?: ClientSession): Promise<StudentDoc> {
   const student = await Student.findById(id).session(session ?? null);
@@ -178,17 +176,7 @@ export async function listStudents(user: AuthUser, query: ListStudentsQuery) {
     };
   }
   if (query.q) {
-    // Every word must appear somewhere in name, father's name, admission no. or phone.
-    // "APS&C-1046" or "AMPH-1046" also finds students whose search text has the other code.
-    const words = query.q
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 5)
-      .map((w) => stripSchoolCode(w) || w)
-      // Phones are kept as +923331112233: "0333-111" searches the digits.
-      .map((w) => (/^\+?[\d-]+$/.test(w) && /\d/.test(w) ? w.replace(/\D/g, '') : w));
-    filter.$and = words.map((w) => ({ searchText: { $regex: escapeRegex(w) } }));
+    filter.$and = studentSearchConditions(query.q);
   }
 
   const [students, total, currentSession] = await Promise.all([
