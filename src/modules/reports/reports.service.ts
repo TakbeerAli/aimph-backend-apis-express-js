@@ -2,7 +2,7 @@ import type { PipelineStage } from 'mongoose';
 import { env } from '../../config/env.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
-import { addMonths, todayString, today } from '../../common/utils/dates.js';
+import { addMonths, dayOfMonth, monthOf, todayString, today } from '../../common/utils/dates.js';
 import { SchoolClass } from '../classes/classes.model.js';
 import { Payment, type PaymentMethod } from '../payments/payments.model.js';
 import { AcademicSession } from '../sessions/sessions.model.js';
@@ -47,6 +47,16 @@ const studentFields = {
   studentStatus: '$student.status',
   current: '$student.current',
 };
+
+/** The session a fee month falls in, so an earlier session's months can be reported too. */
+async function sessionIdForMonth(feeMonth: string): Promise<string> {
+  const day = dayOfMonth(feeMonth, 1);
+  const sessions = await AcademicSession.find({}, { startDate: 1, endDate: 1 }).lean();
+  const found = sessions.find(
+    (s) => dayOfMonth(monthOf(s.startDate), 1) <= day && s.endDate >= day,
+  );
+  return found?._id ?? sessionIdOrCurrent();
+}
 
 async function sessionIdOrCurrent(sessionId?: string): Promise<string> {
   if (sessionId) {
@@ -217,7 +227,10 @@ const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10;
 
 export async function classWise(query: ClassWiseQuery) {
-  const sessionId = await sessionIdOrCurrent(query.sessionId);
+  const sessionId =
+    query.feeMonth && !query.sessionId
+      ? await sessionIdForMonth(query.feeMonth)
+      : await sessionIdOrCurrent(query.sessionId);
   const rows = await Voucher.aggregate<{
     _id: string;
     students: string[];

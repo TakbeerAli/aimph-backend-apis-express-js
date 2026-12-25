@@ -216,6 +216,31 @@ describe('vouchers', () => {
       expect(oct.previousDues).toEqual({ amount: 2500, months: ['2026-09'] });
     });
 
+    it('a voucher shows the previous dues of today, not of the day it was made', async () => {
+      await generate({ feeMonth: '2026-09' });
+      await generate({ feeMonth: '2026-12' });
+      const dec = await voucherFor(ali._id, '2026-12');
+      const sep = await voucherFor(ali._id, '2026-09');
+      const shown = async () => {
+        const one = await as(adminTokens).get(`${api}/${dec._id}`);
+        const byNo = await as(adminTokens).get(`${api}/by-no/${dec.voucherNo}`);
+        const list = await as(adminTokens).get(`${api}?feeMonth=2026-12`);
+        expect(byNo.body.data.previousDues).toEqual(one.body.data.previousDues);
+        expect(list.body.data.items[0].previousDues).toEqual(one.body.data.previousDues);
+        return one.body.data.previousDues as unknown;
+      };
+      expect(await shown()).toEqual({ amount: 10000, months: ['2026-09', '2026-11'] });
+
+      // September is settled afterwards: December must no longer ask for it.
+      await as(adminTokens).post(`${api}/${sep._id}/waive`, { amount: 2500, reason: 'Testing' });
+      expect(await shown()).toEqual({ amount: 7500, months: ['2026-11'] });
+
+      // A later fine on an earlier month is asked for.
+      const nov = await voucherFor(ali._id, '2026-11');
+      await as(adminTokens).post(`${api}/${nov._id}/fine`, { amount: 100, reason: 'Late' });
+      expect(await shown()).toEqual({ amount: 7600, months: ['2026-11'] });
+    });
+
     it('a cancelled month can be generated again with a new voucher number', async () => {
       await generate({ feeMonth: '2026-12' });
       const dec = await voucherFor(ali._id, '2026-12');
@@ -357,6 +382,27 @@ describe('vouchers', () => {
 
       const byNo = await as(staffTokens).get(`${api}?q=2612`);
       expect(byNo.body.data.items[0].voucherNo).toBe('AMPH-2612-1001');
+    });
+
+    it('lists the student name and finds vouchers by name', async () => {
+      const find = (tokens: Tokens, q: string) =>
+        as(tokens).get(`${api}?feeMonth=2026-12&q=${encodeURIComponent(q)}`);
+      const byName = await find(adminTokens, ali.fullName.toLowerCase());
+      expect(byName.body.data.items).toHaveLength(1);
+      expect(byName.body.data.items[0].student).toMatchObject({
+        _id: ali._id,
+        fullName: ali.fullName,
+        admissionNo: 1001,
+        guardian: { fatherName: ali.guardian.fatherName },
+        current: { rollNo: 12 },
+      });
+      expect((await find(adminTokens, 'nobody')).body.data.total).toBe(0);
+
+      // A teacher without this class can neither read the name nor search by it.
+      const other = await login(app, await createUser({ username: 'other', deviceCode: 'S9' }));
+      const listed = await as(other).get(`${api}?feeMonth=2026-12`);
+      expect(listed.body.data.items[0].student).toBeUndefined();
+      expect((await find(other, ali.fullName)).body.data.total).toBe(0);
     });
 
     it('finds a voucher by id or by number', async () => {

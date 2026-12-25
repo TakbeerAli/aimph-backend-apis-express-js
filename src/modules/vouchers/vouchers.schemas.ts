@@ -56,7 +56,7 @@ export const listVouchersQuery = pageQuery(
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
-  q: z.string().trim().max(40).optional(),
+  q: z.string().trim().max(60).optional(),
 });
 
 export type GenerateVouchersInput = z.infer<typeof generateVouchersBody>;
