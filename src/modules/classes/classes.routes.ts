@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { superAdminDelete } from '../deletions/deletions.routes.js';
+import { deleteClass } from '../deletions/deletions.service.js';
 import { requireFeature } from '../../common/permissions.js';
 import { validate } from '../../common/middleware/validate.js';
 import * as controller from './classes.controller.js';
@@ -11,8 +13,8 @@ import {
   updateSectionBody,
 } from './classes.schemas.js';
 
-// Mounted behind requireAuth in app.ts. Classes are never deleted, only deactivated. A section
-// can be deleted; one with old records is hidden instead (see deleteSection).
+// Mounted behind requireAuth in app.ts. Classes are deleted by the Super Admin only, sections
+// by an Admin; one that old records name is kept for them but leaves every list.
 export const classesRouter = Router();
 const admin = requireFeature('SETTINGS');
 
@@ -24,6 +26,7 @@ classesRouter.patch(
   validate({ params: classIdParams, body: updateClassBody }),
   controller.update,
 );
+classesRouter.delete('/:id', ...superAdminDelete(deleteClass));
 classesRouter.post(
   '/:id/sections',
   admin,

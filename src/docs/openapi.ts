@@ -177,6 +177,13 @@ const routes: Route[] = [
   r('patch', '/admins/{id}', 'Admins', 'Change name, phone, active flag, features', 'admin', {
     body: updateAdminBody,
   }),
+  r(
+    'delete',
+    '/users/{id}',
+    'Users',
+    'Delete a teacher, Admin or portal login (Super Admin)',
+    'admin',
+  ),
   r('get', '/teachers', 'Teachers', 'Teachers, plus sections without a teacher', 'admin'),
   r('post', '/teachers', 'Teachers', 'Create a teacher (phone code T01, T02 … is given)', 'admin', {
     body: createTeacherBody,
@@ -399,6 +406,14 @@ const routes: Route[] = [
     body: weeklyOffBody,
   }),
 
+  r('delete', '/sessions/{id}', 'Sessions', 'Delete an unused session (Super Admin)', 'admin'),
+  r(
+    'delete',
+    '/classes/{id}',
+    'Classes',
+    'Delete a class without active students (Super Admin)',
+    'admin',
+  ),
   r('get', '/classes', 'Classes', 'Classes with sections and active student counts', 'any'),
   r('post', '/classes', 'Classes', 'Create a class', 'admin', { body: createClassBody }),
   r('patch', '/classes/{id}', 'Classes', 'Update a class', 'admin', { body: updateClassBody }),
@@ -439,6 +454,20 @@ const routes: Route[] = [
     body: promoteBody,
   }),
   r('get', '/students/{id}', 'Students', 'Student profile', 'any'),
+  r(
+    'delete',
+    '/students/{id}',
+    'Students',
+    'Delete a student without receipts or certificates (Super Admin)',
+    'admin',
+  ),
+  r(
+    'delete',
+    '/students/{id}/parent-account',
+    'Parents',
+    'Delete the family login (Super Admin)',
+    'admin',
+  ),
   r(
     'get',
     '/students/{id}/fee-history',
@@ -482,6 +511,7 @@ const routes: Route[] = [
   r('patch', '/complaints/{id}/status', 'Complaints', 'Change the status', 'any', {
     body: statusBody,
   }),
+  r('delete', '/complaints/{id}', 'Complaints', 'Delete a complaint (Super Admin)', 'admin'),
   r('get', '/parent/complaints', 'Parents', "The parent's complaints", 'parent', {
     query: listComplaintsQuery,
   }),
@@ -541,6 +571,7 @@ const routes: Route[] = [
     body: resultSettingsBody,
   }),
   r('get', '/subjects', 'Results', 'All subjects', 'any'),
+  r('delete', '/subjects/{id}', 'Results', 'Delete a subject (Super Admin)', 'admin'),
   r('post', '/subjects', 'Results', 'Add a subject', 'admin', { body: createSubjectBody }),
   r('patch', '/subjects/{id}', 'Results', 'Rename, reorder or turn off a subject', 'admin', {
     body: updateSubjectBody,
@@ -567,7 +598,7 @@ const routes: Route[] = [
   r('get', '/exams', 'Results', 'Exams of a session', 'any', { query: examsQuery }),
   r('post', '/exams', 'Results', 'Create an exam (draft)', 'admin', { body: createExamBody }),
   r('patch', '/exams/{id}', 'Results', 'Edit a draft exam', 'admin', { body: updateExamBody }),
-  r('delete', '/exams/{id}', 'Results', 'Delete a draft exam', 'admin'),
+  r('delete', '/exams/{id}', 'Results', 'Delete a draft exam (Super Admin: any exam)', 'admin'),
   r(
     'post',
     '/exams/{id}/open',

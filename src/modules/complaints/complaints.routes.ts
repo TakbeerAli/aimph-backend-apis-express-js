@@ -2,6 +2,8 @@ import { Router, type Request, type Response } from 'express';
 import { authUser } from '../../common/middleware/auth.js';
 import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
+import { superAdminDelete } from '../deletions/deletions.routes.js';
+import { deleteComplaint } from '../deletions/deletions.service.js';
 import type { ComplaintStatus } from './complaints.model.js';
 import {
   complaintIdParams,
@@ -63,6 +65,8 @@ complaintsRouter.patch(
     sendData(res, await changeStatus(authUser(req), req.params.id, status));
   },
 );
+
+complaintsRouter.delete('/:id', ...superAdminDelete(deleteComplaint));
 
 /** /parent/complaints: a parent's own complaints. Mounted inside the parent router. */
 export const parentComplaintsRouter = Router();

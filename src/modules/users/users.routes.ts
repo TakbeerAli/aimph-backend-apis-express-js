@@ -3,6 +3,8 @@ import { authUser, requireRole } from '../../common/middleware/auth.js';
 import { requireFeature, requireSuperAdmin } from '../../common/permissions.js';
 import { sendData } from '../../common/respond.js';
 import { validate } from '../../common/middleware/validate.js';
+import { superAdminDelete } from '../deletions/deletions.routes.js';
+import { deleteUser } from '../deletions/deletions.service.js';
 import { createAdmin, listAdmins, updateAdmin } from './admins.service.js';
 import * as controller from './users.controller.js';
 import {
@@ -31,6 +33,9 @@ usersRouter.post(
   controller.resetPassword,
 );
 usersRouter.post('/:id/sign-out', validate({ params: userIdParams }), controller.signOut);
+
+// A teacher, an Admin or a portal login (never a Super Admin).
+usersRouter.delete('/:id', ...superAdminDelete(deleteUser));
 
 /** /teachers (TE-01): create teachers, assign sections, turn on/off. */
 export const teachersRouter = Router();

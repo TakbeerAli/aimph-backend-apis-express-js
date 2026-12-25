@@ -5,6 +5,8 @@ import type { AuthUser } from '../../common/middleware/auth.js';
 import { withTransaction } from '../../db/transaction.js';
 import { Student } from '../students/students.model.js';
 import { unassignSection } from '../users/users.service.js';
+import { AttendanceSheet } from '../attendance/attendance.model.js';
+import { Test } from '../tests/tests.models.js';
 import { Voucher } from '../vouchers/vouchers.model.js';
 import { SchoolClass, type ClassAttrs, type ClassDoc, type SectionAttrs } from './classes.model.js';
 import type {
@@ -21,8 +23,27 @@ type ClassJson = Omit<ClassAttrs, 'sections'> & {
 
 async function findClassOrThrow(id: string, session: ClientSession): Promise<ClassDoc> {
   const cls = await SchoolClass.findById(id).session(session);
-  if (!cls) throw new AppError('NOT_FOUND', 'Class not found.');
+  if (!cls || cls.isDeleted) throw new AppError('NOT_FOUND', 'Class not found.');
   return cls;
+}
+
+/** A section that is still in use (deleted ones only stay for old records). */
+function findSectionOrThrow(cls: ClassDoc, sectionId: string) {
+  const section = cls.sections.id(sectionId);
+  if (!section || section.isDeleted) throw new AppError('NOT_FOUND', 'Section not found.');
+  return section;
+}
+
+/** Adds a section. A deleted one with this name comes back, with its old records. */
+function putSection(cls: ClassDoc, name: string): SectionAttrs {
+  const old = cls.sections.find((s) => s.name === name);
+  if (old) {
+    old.isActive = true;
+    old.isDeleted = false;
+    return old;
+  }
+  cls.sections.push({ name });
+  return cls.sections.at(-1)!;
 }
 
 async function assertNextClass(
@@ -34,7 +55,9 @@ async function assertNextClass(
   if (nextClassId === classId) {
     throw new AppError('VALIDATION_ERROR', 'A class cannot be promoted into itself.');
   }
-  if (!(await SchoolClass.exists({ _id: nextClassId }).session(session))) {
+  if (
+    !(await SchoolClass.exists({ _id: nextClassId, isDeleted: { $ne: true } }).session(session))
+  ) {
     throw new AppError('VALIDATION_ERROR', 'The next class does not exist.');
   }
 }
@@ -74,20 +97,22 @@ export async function listClasses(): Promise<ClassJson[]> {
 export async function createClass(user: AuthUser, input: CreateClassInput): Promise<ClassDoc> {
   return withTransaction(async (session) => {
     await assertNextClass(null, input.nextClassId, session);
-    const [cls] = await SchoolClass.create(
-      [
-        {
-          name: input.name,
-          shortName: input.shortName,
-          sortOrder: input.sortOrder,
-          nextClassId: input.nextClassId,
-          sections: input.sections.map((name) => ({ name })),
-          createdBy: user.id,
-        },
-      ],
-      { session },
-    );
-    if (!cls) throw new Error('Class was not created');
+    if (new Set(input.sections).size !== input.sections.length) {
+      throw new AppError('VALIDATION_ERROR', 'Section names must be unique within a class.');
+    }
+    // A deleted class with this name comes back, with its old records.
+    const cls =
+      (await SchoolClass.findOne({ name: input.name, isDeleted: true }).session(session)) ??
+      new SchoolClass({ name: input.name, createdBy: user.id });
+    cls.set({
+      shortName: input.shortName,
+      sortOrder: input.sortOrder,
+      nextClassId: input.nextClassId,
+      isActive: true,
+      isDeleted: false,
+    });
+    for (const name of input.sections) putSection(cls, name);
+    await cls.save({ session });
     await writeAudit(session, {
       action: 'CLASS_CREATE',
       userId: user.id,
@@ -144,19 +169,18 @@ export async function addSection(
 ): Promise<ClassDoc> {
   return withTransaction(async (session) => {
     const cls = await findClassOrThrow(classId, session);
-    if (cls.sections.some((s) => s.name === input.name)) {
+    if (cls.sections.some((s) => s.name === input.name && !s.isDeleted)) {
       throw new AppError('CONFLICT', `Section ${input.name} already exists in ${cls.name}.`);
     }
-    cls.sections.push({ name: input.name });
+    const section = putSection(cls, input.name);
     await cls.save({ session });
 
-    const section = cls.sections.at(-1);
     await writeAudit(session, {
       action: 'SECTION_CREATE',
       userId: user.id,
       entity: 'class',
       entityId: cls._id,
-      after: { sectionId: section?._id, name: input.name },
+      after: { sectionId: section._id, name: input.name },
     });
     return cls;
   });
@@ -170,8 +194,7 @@ export async function updateSection(
 ): Promise<ClassDoc> {
   return withTransaction(async (session) => {
     const cls = await findClassOrThrow(classId, session);
-    const section = cls.sections.id(sectionId);
-    if (!section) throw new AppError('NOT_FOUND', 'Section not found.');
+    const section = findSectionOrThrow(cls, sectionId);
 
     if (input.name && cls.sections.some((s) => s.name === input.name && s._id !== sectionId)) {
       throw new AppError('CONFLICT', `Section ${input.name} already exists in ${cls.name}.`);
@@ -200,17 +223,16 @@ export async function updateSection(
   });
 }
 
-/** Loads a class and one of its sections; both must exist and be active. */
 export interface DeleteSectionResult {
-  /** true: removed from the class; false: it has records, so it was only hidden (inactive). */
+  /** true: removed from the class; false: it has old records, so it is kept for them, hidden. */
   deleted: boolean;
   class: ClassDoc;
 }
 
 /**
- * Deletes a section. One with active students cannot be deleted. One that students or vouchers
- * ever used is kept for their history and only hidden (isActive = false); an unused one is
- * removed from the class.
+ * Deletes a section. One with active students cannot be deleted. One that old records name
+ * is kept for them but leaves every list (isDeleted); an unused one is removed from the class.
+ * Either way its teacher no longer has it.
  */
 export async function deleteSection(
   user: AuthUser,
@@ -219,8 +241,7 @@ export async function deleteSection(
 ): Promise<DeleteSectionResult> {
   return withTransaction(async (session) => {
     const cls = await findClassOrThrow(classId, session);
-    const section = cls.sections.id(sectionId);
-    if (!section) throw new AppError('NOT_FOUND', 'Section not found.');
+    const section = findSectionOrThrow(cls, sectionId);
 
     if ((await countActiveStudents({ 'current.sectionId': sectionId }, session)) > 0) {
       throw new AppError(
@@ -237,16 +258,19 @@ export async function deleteSection(
         { 'classHistory.sectionChanges.toSectionId': sectionId },
       ],
     }).session(session);
-    const usedByVouchers =
-      !usedByStudents && (await Voucher.exists({ sectionId }).session(session));
-    const deleted = !usedByStudents && !usedByVouchers;
+    const deleted =
+      !usedByStudents &&
+      !(await Voucher.exists({ sectionId }).session(session)) &&
+      !(await AttendanceSheet.exists({ sectionId }).session(session)) &&
+      !(await Test.exists({ sectionId }).session(session));
 
     const before = { name: section.name, isActive: section.isActive };
+    await unassignSection(sectionId, session);
     if (deleted) {
       cls.sections.pull({ _id: sectionId });
-      await unassignSection(sectionId, session);
     } else {
       section.isActive = false;
+      section.isDeleted = true;
     }
     await cls.save({ session });
 
@@ -263,6 +287,7 @@ export async function deleteSection(
   });
 }
 
+/** Loads a class and one of its sections; both must exist and be active. */
 export async function requireActivePlacement(
   classId: string,
   sectionId: string,

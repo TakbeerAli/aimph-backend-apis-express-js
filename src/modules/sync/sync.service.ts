@@ -238,6 +238,7 @@ const PULLED = [
   'tests',
   'test_marks',
   'test_roster',
+  'deleted_records',
 ] as const;
 type PulledCollection = (typeof PULLED)[number];
 
@@ -364,6 +365,8 @@ function sources(user: AuthUser): Source[] {
     // Tests: the Admin gets all, a teacher only their own tests and those tests' marks.
     { name: 'tests', filter: user.role === 'TEACHER' ? { teacherId: user.id } : {} },
     { name: 'test_marks', filter: user.role === 'TEACHER' ? { teacherId: user.id } : {} },
+    // Records the Super Admin removed: only which ones, never the kept copy.
+    { name: 'deleted_records', filter: {}, projection: { entity: 1, recordId: 1, syncSeq: 1 } },
     // Teacher only: the roster of every class (old register students who left are not needed).
     ...(user.role === 'TEACHER'
       ? [

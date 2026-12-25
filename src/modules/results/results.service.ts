@@ -125,27 +125,34 @@ export function updateResultSettings(user: AuthUser, input: ResultSettingsInput)
 
 /* ---------- Subjects ---------- */
 
-export const listSubjects = () => Subject.find().sort({ order: 1, name: 1 });
+export const listSubjects = () =>
+  Subject.find({ isDeleted: { $ne: true } }).sort({ order: 1, name: 1 });
 
 export function createSubject(user: AuthUser, input: CreateSubjectInput) {
   return withTransaction(async (session) => {
     const order = input.order ?? (await Subject.countDocuments().session(session));
-    const [subject] = await Subject.create([{ ...input, order, createdBy: user.id }], { session });
+    // A deleted subject with this name comes back (names are unique, in any letter case).
+    const subject =
+      (await Subject.findOne({ name: input.name, isDeleted: true })
+        .collation({ locale: 'en', strength: 2 })
+        .session(session)) ?? new Subject({ createdBy: user.id });
+    subject.set({ ...input, order, active: true, isDeleted: false });
+    await subject.save({ session });
     await writeAudit(session, {
       action: 'SUBJECT_CHANGE',
       userId: user.id,
       entity: 'subject',
-      entityId: subject!._id,
-      after: { name: subject!.name },
+      entityId: subject._id,
+      after: { name: subject.name },
     });
-    return subject!;
+    return subject;
   });
 }
 
 export function updateSubject(user: AuthUser, id: string, input: UpdateSubjectInput) {
   return withTransaction(async (session) => {
     const subject = await Subject.findById(id).session(session);
-    if (!subject) throw new AppError('NOT_FOUND', 'Subject not found.');
+    if (!subject || subject.isDeleted) throw new AppError('NOT_FOUND', 'Subject not found.');
     const before = { name: subject.name, nameUrdu: subject.nameUrdu, active: subject.active };
     subject.set(input);
     await subject.save({ session });
@@ -331,10 +338,14 @@ export function updateExam(user: AuthUser, id: string, input: UpdateExamInput) {
   });
 }
 
+/**
+ * An Admin can delete a draft; the Super Admin any exam, also a published one. Its marks and
+ * results then no longer show anywhere (reports, phones, parents) but stay in the database.
+ */
 export function deleteExam(user: AuthUser, id: string) {
   return withTransaction(async (session) => {
     const exam = await findExam(id, session);
-    assertDraft(exam);
+    if (!user.isSuperAdmin) assertDraft(exam);
     exam.isDeleted = true;
     await exam.save({ session });
     await writeAudit(session, {
@@ -342,7 +353,7 @@ export function deleteExam(user: AuthUser, id: string) {
       userId: user.id,
       entity: 'exam',
       entityId: id,
-      before: { name: exam.name },
+      before: { name: exam.name, status: exam.status },
     });
     return { deleted: true };
   });

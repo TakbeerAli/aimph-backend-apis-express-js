@@ -9,6 +9,8 @@ import {
   portalPassword,
   setUpParentAccount,
 } from '../parents/parents.service.js';
+import { superAdminDelete } from '../deletions/deletions.routes.js';
+import { deleteParentLogin, deleteStudent } from '../deletions/deletions.service.js';
 import { setStudentPhoto } from './students.photo.js';
 import { studentRecordFor } from './students.record.js';
 import { validate } from '../../common/middleware/validate.js';
@@ -61,6 +63,7 @@ studentsRouter.patch(
   validate({ params: studentIdParams, body: updateStudentBody }),
   controller.update,
 );
+studentsRouter.delete('/:id', ...superAdminDelete(deleteStudent));
 studentsRouter.post(
   '/:id/change-section',
   admin,
@@ -85,6 +88,8 @@ studentsRouter.get(
     sendData(res, await parentAccountStatus(req.params.id));
   },
 );
+
+studentsRouter.delete('/:id/parent-account', ...superAdminDelete(deleteParentLogin));
 
 /** Creates or links the family login; with reset: true it gets a new password. */
 studentsRouter.post(

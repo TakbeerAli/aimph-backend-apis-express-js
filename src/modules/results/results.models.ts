@@ -30,6 +30,8 @@ export interface SubjectAttrs extends SyncFields {
   code: string;
   order: number;
   active: boolean;
+  /** Deleted by the Super Admin; kept so phones learn about it. */
+  isDeleted?: boolean;
 }
 
 const subjectSchema = new Schema<SubjectAttrs>(
@@ -40,6 +42,7 @@ const subjectSchema = new Schema<SubjectAttrs>(
     code: { type: String, trim: true, maxlength: 12, default: '' },
     order: { type: Number, default: 0 },
     active: { type: Boolean, default: true },
+    isDeleted: { type: Boolean },
   },
   { collection: 'subjects', timestamps: true, versionKey: false },
 );
@@ -114,7 +117,7 @@ export interface ExamAttrs extends SyncFields {
   lockedAt: Date | null;
   publishedAt: Date | null;
   publishedBy: string | null;
-  /** Deleted while still a draft; kept so phones learn about it. */
+  /** Deleted (after the draft stage only by the Super Admin); kept so phones learn about it. */
   isDeleted: boolean;
 }
 

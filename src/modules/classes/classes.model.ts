@@ -6,6 +6,8 @@ export interface SectionAttrs {
   _id: string;
   name: string;
   isActive: boolean;
+  /** Deleted, but kept because old records name it. Not shown in any list. */
+  isDeleted?: boolean;
 }
 
 export interface ClassAttrs extends SyncFields {
@@ -16,6 +18,8 @@ export interface ClassAttrs extends SyncFields {
   sortOrder: number;
   nextClassId: string | null;
   isActive: boolean;
+  /** Deleted by the Super Admin, but kept because old records name it. */
+  isDeleted?: boolean;
   sections: Types.DocumentArray<SectionAttrs>;
 }
 
@@ -23,6 +27,7 @@ const sectionSchema = new Schema<SectionAttrs>({
   _id: { type: String, default: newId },
   name: { type: String, required: true, trim: true, uppercase: true, maxlength: 10 },
   isActive: { type: Boolean, default: true },
+  isDeleted: { type: Boolean },
 });
 
 const classSchema = new Schema<ClassAttrs>(
@@ -33,6 +38,7 @@ const classSchema = new Schema<ClassAttrs>(
     sortOrder: { type: Number, required: true, min: 1 },
     nextClassId: { type: String, default: null },
     isActive: { type: Boolean, default: true },
+    isDeleted: { type: Boolean },
     sections: { type: [sectionSchema], default: [] },
   },
   { collection: 'classes', timestamps: true, versionKey: false },

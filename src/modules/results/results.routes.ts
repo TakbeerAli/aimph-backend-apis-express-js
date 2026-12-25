@@ -39,6 +39,8 @@ import {
   type UpdateExamInput,
   type UpdateSubjectInput,
 } from './results.schemas.js';
+import { superAdminDelete } from '../deletions/deletions.routes.js';
+import { deleteSubject } from '../deletions/deletions.service.js';
 import * as service from './results.service.js';
 
 /*
@@ -91,6 +93,8 @@ subjectsRouter.patch(
     );
   },
 );
+
+subjectsRouter.delete('/:id', ...superAdminDelete(deleteSubject));
 
 /* /class-subjects */
 export const classSubjectsRouter = Router();
