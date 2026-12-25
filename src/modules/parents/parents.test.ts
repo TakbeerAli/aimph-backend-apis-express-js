@@ -130,6 +130,30 @@ describe('parent logins', () => {
       (await asParent(`/api/v1/parent/children/${ali._id}/attendance?month=2026-11`)).status,
     ).toBe(200);
 
+    // The child's own page, and a voucher ready to print.
+    const profile = await asParent(`/api/v1/parent/children/${ali._id}`);
+    expect(profile.body.data).toMatchObject({
+      fullName: 'Ali Raza',
+      fatherName: 'Ahmed Raza',
+      className: 'Class 5',
+      phone: '+923451112233',
+    });
+    const voucherId = fees.body.data.vouchers[0]._id as string;
+    const voucher = await asParent(`/api/v1/parent/children/${ali._id}/vouchers/${voucherId}`);
+    expect(voucher.body.data).toMatchObject({
+      voucher: { _id: voucherId, voucherNo: fees.body.data.vouchers[0].voucherNo },
+      student: { fullName: 'Ali Raza', guardian: { fatherName: 'Ahmed Raza' } },
+      className: 'Class 5-A',
+      sessionName: '2026-27',
+      school: { logo: null },
+    });
+    expect(voucher.body.data.voucher).not.toHaveProperty('createdBy');
+    // The voucher must belong to that child, and the child to this family.
+    expect(
+      (await asParent(`/api/v1/parent/children/${sara._id}/vouchers/${voucherId}`)).status,
+    ).toBe(404);
+    expect((await asParent(`/api/v1/parent/children/${other._id}`)).status).toBe(404);
+
     // Another family's child and every staff route are closed to a parent.
     expect((await asParent(`/api/v1/parent/children/${other._id}/fees`)).status).toBe(404);
     expect((await asParent('/api/v1/students')).status).toBe(403);

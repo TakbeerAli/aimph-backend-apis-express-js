@@ -11,7 +11,10 @@ import { SchoolClass } from '../classes/classes.model.js';
 import { Payment } from '../payments/payments.model.js';
 import { Student, type StudentAttrs } from '../students/students.model.js';
 import { User, type UserDoc } from '../users/users.model.js';
+import { AcademicSession } from '../sessions/sessions.model.js';
+import { getLogo, getSettings } from '../settings/settings.service.js';
 import { OPEN_BALANCE, Voucher } from '../vouchers/vouchers.model.js';
+import { withCurrentDues } from '../vouchers/vouchers.service.js';
 
 /*
  * Parent logins: one per family. The username is the guardian's phone number in digits
@@ -254,6 +257,89 @@ export async function listChildren(user: AuthUser): Promise<ChildSummary[]> {
       dues: duesById.get(s._id) ?? 0,
     };
   });
+}
+
+/** One child with the details the school keeps, for the child's own page. */
+export async function childProfile(user: AuthUser, studentId: string) {
+  assertOwnChild(user, studentId);
+  const [summary] = await listChildren({ ...user, studentIds: [studentId] });
+  const student = await Student.findById(studentId, {
+    dateOfBirth: 1,
+    gender: 1,
+    admissionDate: 1,
+    address: 1,
+    guardian: 1,
+  }).lean();
+  if (!summary || !student) throw new AppError('NOT_FOUND', 'Student not found.');
+  return {
+    ...summary,
+    fatherName: student.guardian.fatherName,
+    phone: student.guardian.phone,
+    dateOfBirth: student.dateOfBirth ?? null,
+    gender: student.gender ?? null,
+    admissionDate: student.admissionDate ?? null,
+    address: student.address ?? '',
+  };
+}
+
+/** Everything needed to print one of the child's vouchers, as the school office prints it. */
+export async function childVoucher(user: AuthUser, studentId: string, voucherId: string) {
+  assertOwnChild(user, studentId);
+  const voucher = await Voucher.findOne({
+    _id: voucherId,
+    studentId,
+    status: { $ne: 'CANCELLED' },
+  });
+  if (!voucher) throw new AppError('NOT_FOUND', 'Voucher not found.');
+  const [student, schoolClass, session, settings, logo, current] = await Promise.all([
+    Student.findById(studentId, { admissionNo: 1, fullName: 1, guardian: 1, current: 1 }).lean(),
+    SchoolClass.findById(voucher.classId, { name: 1, sections: 1 }).lean(),
+    AcademicSession.findById(voucher.sessionId, { name: 1 }).lean(),
+    getSettings(),
+    getLogo(),
+    withCurrentDues(voucher),
+  ]);
+  if (!student) throw new AppError('NOT_FOUND', 'Student not found.');
+  const section = schoolClass?.sections.find((s) => s._id === voucher.sectionId)?.name;
+  return {
+    // Only what is printed: who added a fine or waived an amount stays in the school.
+    voucher: {
+      _id: current._id,
+      voucherNo: current.voucherNo,
+      type: current.type,
+      feeMonth: current.feeMonth,
+      issueDate: current.issueDate,
+      dueDate: current.dueDate,
+      lines: current.lines.map((l) => ({
+        _id: l._id,
+        code: l.code,
+        label: l.label,
+        amount: l.amount,
+      })),
+      totalAmount: current.totalAmount,
+      paidAmount: current.paidAmount,
+      waivedAmount: current.waivedAmount,
+      balance: current.balance,
+      status: current.status,
+      previousDues: current.previousDues,
+    },
+    student: {
+      _id: student._id,
+      admissionNo: student.admissionNo,
+      fullName: student.fullName,
+      guardian: { fatherName: student.guardian.fatherName },
+      current: { rollNo: student.current.rollNo ?? null },
+    },
+    className: [schoolClass?.name, section].filter(Boolean).join('-'),
+    sessionName: session?.name ?? '',
+    school: {
+      schoolName: settings.schoolName,
+      address: settings.address,
+      phone: settings.phone,
+      bank: settings.bank,
+      logo: logo.dataUri,
+    },
+  };
 }
 
 export interface ChildFees {
