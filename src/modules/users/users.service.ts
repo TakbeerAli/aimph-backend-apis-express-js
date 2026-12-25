@@ -2,7 +2,8 @@ import type { ClientSession } from 'mongoose';
 import { diffFields, writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import { userScopes, type AuthUser } from '../../common/middleware/auth.js';
-import type { PermissionGrant } from '../../common/permissions.js';
+import { hasFeature, type PermissionGrant } from '../../common/permissions.js';
+import { seal } from '../../common/secretBox.js';
 import {
   pageResult,
   skipFor,
@@ -18,7 +19,7 @@ import type { CreateTeacherInput, ListUsersQuery, UpdateTeacherInput } from './u
 
 async function findUserOrThrow(id: string, session: ClientSession): Promise<UserDoc> {
   const user = await User.findById(id).session(session);
-  if (!user) throw new AppError('NOT_FOUND', 'User not found.');
+  if (!user || user.isDeleted) throw new AppError('NOT_FOUND', 'User not found.');
   return user;
 }
 
@@ -97,6 +98,19 @@ async function assertSectionsFree(
   );
 }
 
+/**
+ * Whose account this Admin may change: teachers with TEACHERS, portal logins with
+ * PARENT_LOGINS, other Admins only as Super Admin, and a Super Admin never (they change
+ * their own password themselves). Without this a limited Admin could take over any account.
+ */
+function assertMayManage(actor: AuthUser, target: UserDoc): void {
+  const allowed =
+    target.role === 'ADMIN'
+      ? actor.isSuperAdmin && !target.isSuperAdmin
+      : hasFeature(actor, target.role === 'TEACHER' ? 'TEACHERS' : 'PARENT_LOGINS');
+  if (!allowed) throw new AppError('FORBIDDEN', 'You cannot change this account.');
+}
+
 /* ---------- Teachers ---------- */
 
 /** Every class named in the permissions must exist. */
@@ -139,7 +153,7 @@ export interface TeacherList {
 
 export async function listTeachers(): Promise<TeacherList> {
   const [items, sections] = await Promise.all([
-    User.find({ role: 'TEACHER' }).sort({ isActive: -1, deviceCode: 1 }),
+    User.find({ role: 'TEACHER', isDeleted: { $ne: true } }).sort({ isActive: -1, deviceCode: 1 }),
     activeSections(),
   ]);
   const taken = new Set(items.filter((t) => t.isActive).flatMap((t) => t.assignedSectionIds));
@@ -207,6 +221,7 @@ export async function updateTeacher(
   }
   return withTransaction(async (session) => {
     const user = await findUserOrThrow(id, session);
+    assertMayManage(admin, user);
     if ((input.assignedSectionIds || input.permissions) && user.role !== 'TEACHER') {
       throw new AppError('VALIDATION_ERROR', 'Only teachers have sections and permissions.');
     }
@@ -312,9 +327,15 @@ export async function resetPassword(
   const passwordHash = await hashPassword(newPassword);
   await withTransaction(async (session) => {
     const user = await findUserOrThrow(id, session);
+    assertMayManage(admin, user);
     user.passwordHash = passwordHash;
     user.refreshTokenHash = null;
     user.mustChangePassword = true;
+    if (user.role === 'PARENT') {
+      user.sessionHashes = [];
+      user.mustChangePassword = false;
+      user.portalPassword = seal(newPassword);
+    }
     await user.save({ session });
     await writeAudit(session, {
       action: 'PASSWORD_RESET',
@@ -329,6 +350,7 @@ export async function resetPassword(
 export async function signOutUser(admin: AuthUser, id: string): Promise<void> {
   await withTransaction(async (session) => {
     const user = await findUserOrThrow(id, session);
+    assertMayManage(admin, user);
     user.refreshTokenHash = null;
     await user.save({ session });
     await writeAudit(session, {

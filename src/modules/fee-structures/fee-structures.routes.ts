@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireRole } from '../../common/middleware/auth.js';
+import { requireFeature } from '../../common/permissions.js';
 import { validate } from '../../common/middleware/validate.js';
 import * as controller from './fee-structures.controller.js';
 import {
@@ -11,7 +11,7 @@ import {
 
 // Mounted behind requireAuth in app.ts.
 export const feeStructuresRouter = Router();
-const admin = requireRole('ADMIN');
+const admin = requireFeature('FEES');
 
 feeStructuresRouter.get('/', validate({ query: listFeeStructuresQuery }), controller.list);
 feeStructuresRouter.post(

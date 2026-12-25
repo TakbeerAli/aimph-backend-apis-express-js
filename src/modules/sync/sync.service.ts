@@ -1,5 +1,11 @@
 import mongoose, { type mongo } from 'mongoose';
-import { hasPermission, inScope } from '../../common/permissions.js';
+import {
+  hasFeature,
+  hasPermission,
+  inScope,
+  seesStudents,
+  type AdminFeature,
+} from '../../common/permissions.js';
 import { z } from 'zod';
 import { AppError, type ErrorCode } from '../../common/errors.js';
 import { logger } from '../../common/logger.js';
@@ -46,6 +52,18 @@ export interface SyncResult {
  */
 const ADMISSION_ONLY: SyncOperationType[] = ['CREATE_STUDENT', 'UPDATE_STUDENT'];
 
+/** What a limited Admin needs for the other operations (teachers are checked in the services). */
+const ADMIN_OPERATION: Partial<Record<SyncOperationType, AdminFeature>> = {
+  CREATE_PAYMENT: 'FEES',
+  SAVE_ATTENDANCE: 'ATTENDANCE',
+  SAVE_MARK: 'RESULTS',
+  SAVE_EXAM_NOTE: 'RESULTS',
+  SAVE_TEST: 'TESTS',
+  SAVE_TEST_MARK: 'TESTS',
+  SUBMIT_TEST: 'TESTS',
+  DELETE_TEST: 'TESTS',
+};
+
 const isOperationType = (type: string): type is SyncOperationType =>
   (SYNC_OPERATION_TYPES as readonly string[]).includes(type);
 
@@ -56,6 +74,11 @@ async function applyOperation(user: AuthUser, op: SyncOperation): Promise<SyncRe
   }
   if (ADMISSION_ONLY.includes(op.type) && !hasPermission(user, 'ADMISSION')) {
     throw new AppError('FORBIDDEN', 'Only the Admin can change students.');
+  }
+
+  const needed = ADMIN_OPERATION[op.type];
+  if (user.role === 'ADMIN' && needed && !hasFeature(user, needed)) {
+    throw new AppError('FORBIDDEN', 'You do not have permission to do this.');
   }
 
   switch (op.type) {
@@ -252,6 +275,22 @@ interface Source {
   projection?: Record<string, 0 | 1>;
 }
 
+/** Collections a limited Admin's phone gets only with one of these features. */
+const ADMIN_COLLECTION: Partial<Record<PulledCollection, AdminFeature[]>> = {
+  fee_structures: ['FEES', 'STUDENTS', 'SETTINGS'],
+  vouchers: ['FEES'],
+  payments: ['FEES'],
+  attendance_sheets: ['ATTENDANCE'],
+  subjects: ['RESULTS'],
+  class_subjects: ['RESULTS'],
+  exams: ['RESULTS'],
+  marks: ['RESULTS'],
+  exam_student_notes: ['RESULTS'],
+  exam_results: ['RESULTS'],
+  tests: ['TESTS'],
+  test_marks: ['TESTS'],
+};
+
 /** Teachers test any class: every student, with only the fields a test needs. */
 const ROSTER_FIELDS = {
   fullName: 1,
@@ -301,6 +340,8 @@ function sources(user: AuthUser): Source[] {
       projection: {
         passwordHash: 0,
         refreshTokenHash: 0,
+        sessionHashes: 0,
+        portalPassword: 0,
         sectionsAddedSeq: 0,
         revokedSections: 0,
       },
@@ -335,21 +376,28 @@ function sources(user: AuthUser): Source[] {
         ]
       : []),
   ];
-  return hasPermission(user, 'CERTIFICATES')
-    ? all
-    : all.filter((source) => source.name !== 'certificates');
+  return all.filter(({ name }) => {
+    if (name === 'certificates') return hasPermission(user, 'CERTIFICATES');
+    if (user.role !== 'ADMIN') return true;
+    const needs = ADMIN_COLLECTION[name];
+    if (name === 'students') return seesStudents(user.features);
+    return !needs || needs.some((f) => hasFeature(user, f));
+  });
 }
 
-/** Teacher only: sections removed or added since the phone's last pull. */
+/**
+ * Teacher: sections removed or added since the phone's last pull. Admin: whether their
+ * features changed (the phone then starts again from 0).
+ */
 async function sectionChanges(
   user: AuthUser,
   since: number,
 ): Promise<Pick<PullResult, 'revokedSectionIds' | 'resetRequired'>> {
-  if (user.role !== 'TEACHER' || since === 0) {
+  if (since === 0) {
     return { revokedSectionIds: [], resetRequired: false };
   }
   const record = await User.findById(user.id, { sectionsAddedSeq: 1, revokedSections: 1 }).lean();
-  const revoked = (record?.revokedSections ?? [])
+  const revoked = (user.role === 'TEACHER' ? (record?.revokedSections ?? []) : [])
     .filter((r) => r.seq > since && !inScope(user.studentScope, r.sectionId))
     .map((r) => r.sectionId);
   return {

@@ -3,6 +3,7 @@ import type { ClientSession } from 'mongoose';
 import { writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
+import { seal, unseal } from '../../common/secretBox.js';
 import { parsePhone, phoneDigits } from '../../common/utils/phone.js';
 import { withTransaction } from '../../db/transaction.js';
 import { studentMonth, type StudentMonth } from '../attendance/attendance.reports.js';
@@ -19,7 +20,8 @@ import { withCurrentDues } from '../vouchers/vouchers.service.js';
 /*
  * Parent logins: one per family. The username is the guardian's phone number in digits
  * (923451112233), so brothers and sisters with the same number share a login. The Admin
- * creates it from the student's profile and hands the password to the parent.
+ * creates it from the student's profile and hands the password to the parent. That password
+ * is kept encrypted so the Admin can look it up again, until the parent chooses their own.
  */
 
 /* ---------- Admin: create / link / reset ---------- */
@@ -36,7 +38,7 @@ export interface ParentAccountStatus {
 }
 
 export interface ParentAccountResult extends ParentAccountStatus {
-  /** Only when a login was created or its password reset; shown once to hand to the parent. */
+  /** Only when a login was created or its password reset, to hand to the parent. */
   password: string | null;
   created: boolean;
 }
@@ -90,6 +92,30 @@ export async function parentAccountStatus(studentId: string): Promise<ParentAcco
   const student = await studentOrThrow(studentId);
   const login = await User.findOne({ role: 'PARENT', studentIds: studentId });
   return statusFrom(studentId, student.guardian.phone, login);
+}
+
+export interface PortalPassword {
+  username: string;
+  /** null: made before passwords were kept, or the parent chose their own. */
+  password: string | null;
+}
+
+/** The password the school gave for this student's portal login. Every look is recorded. */
+export async function portalPassword(admin: AuthUser, studentId: string): Promise<PortalPassword> {
+  const login = await User.findOne({ role: 'PARENT', studentIds: studentId }).select(
+    '+portalPassword',
+  );
+  if (!login) throw new AppError('NOT_FOUND', 'This student has no portal login yet.');
+  const password = login.portalPassword ? unseal(login.portalPassword) : null;
+  await writeAudit(null, {
+    action: 'PORTAL_PASSWORD_VIEW',
+    userId: admin.id,
+    deviceCode: admin.deviceCode,
+    entity: 'user',
+    entityId: login._id,
+    after: { studentId, shown: password !== null },
+  });
+  return { username: login.username, password };
 }
 
 /**
@@ -167,7 +193,7 @@ async function linkInTransaction(
           deviceCode: parentDeviceCode(),
           phone: student.guardian.phone,
           studentIds: [studentId],
-          mustChangePassword: true,
+          portalPassword: seal(secret.password),
         },
       ],
       { session },
@@ -179,7 +205,8 @@ async function linkInTransaction(
     if (!login.isActive) login.isActive = true;
     if (giveNewPassword) {
       login.passwordHash = secret.passwordHash;
-      login.mustChangePassword = true;
+      login.portalPassword = seal(secret.password);
+      login.mustChangePassword = false;
       // Signs out every phone on this login: the old password no longer works.
       login.sessionHashes = [];
       login.refreshTokenHash = null;

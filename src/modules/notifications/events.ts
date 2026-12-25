@@ -1,3 +1,4 @@
+import { adminsWith } from '../../common/permissions.js';
 import { todayString } from '../../common/utils/dates.js';
 import { Student } from '../students/students.model.js';
 import { User } from '../users/users.model.js';
@@ -62,7 +63,7 @@ export function paymentSaved(payment: {
       },
     ]);
     if (payment.status === 'NEEDS_REVIEW') {
-      const admins = await User.find({ role: 'ADMIN' }, { _id: 1 }).lean();
+      const admins = await User.find(adminsWith('FEES'), { _id: 1 }).lean();
       const notice: Notice = {
         text: messages.paymentReview(payment.receiptNo),
         channel: 'fees',
@@ -128,7 +129,12 @@ interface ComplaintFields {
 export function complaintFromParent(complaint: ComplaintFields, isNew: boolean): void {
   inBackground(async () => {
     const staff = await User.find(
-      { $or: [{ role: 'ADMIN' }, { role: 'TEACHER', assignedSectionIds: complaint.sectionId }] },
+      {
+        $or: [
+          adminsWith('COMPLAINTS'),
+          { role: 'TEACHER', assignedSectionIds: complaint.sectionId },
+        ],
+      },
       { _id: 1 },
     ).lean();
     const notice: Notice = {

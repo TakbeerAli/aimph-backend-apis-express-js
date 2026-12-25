@@ -1,9 +1,12 @@
 import type { Request, RequestHandler } from 'express';
 import { AppError } from '../errors.js';
 import {
+  featuresOf,
   FULL_SCOPE,
   scopeFor,
+  seesStudents,
   unionScope,
+  type AdminFeature,
   type ClassSections,
   type Permission,
   type PermissionGrant,
@@ -23,7 +26,11 @@ export interface AuthUser {
   assignedSectionIds: string[];
   /** Parent: the children this login may see. */
   studentIds: string[];
-  /** Teacher: the permissions the Admin gave them (the Admin has all of them anyway). */
+  /** The Super Admin: every feature, and creates the other Admins. */
+  isSuperAdmin: boolean;
+  /** Admin: the features they may use (all of them for most Admins). */
+  features: AdminFeature[];
+  /** Teacher: the permissions the Admin gave them. */
   permissions: Permission[];
   /** Sections this user may mark attendance for (own sections + given classes). */
   attendanceScope: SectionScope;
@@ -44,6 +51,33 @@ declare module 'express-serve-static-core' {
 
 const NO_SCOPE: SectionScope = { all: false, sectionIds: [] };
 
+type Scopes = Pick<
+  AuthUser,
+  'isSuperAdmin' | 'features' | 'permissions' | 'attendanceScope' | 'feeScope' | 'studentScope'
+>;
+
+interface ScopeSource {
+  role: Role;
+  assignedSectionIds: string[];
+  permissions?: PermissionGrant[];
+  isSuperAdmin?: boolean;
+  adminFeatures?: AdminFeature[] | null;
+}
+
+/** Admin: by feature, always for the whole school. Parent: nothing. */
+function scopesWithoutSections(user: ScopeSource): Scopes {
+  const features = featuresOf(user);
+  const when = (allowed: boolean) => (allowed ? FULL_SCOPE : NO_SCOPE);
+  return {
+    isSuperAdmin: user.role === 'ADMIN' && user.isSuperAdmin === true,
+    features,
+    permissions: [],
+    attendanceScope: when(features.includes('ATTENDANCE')),
+    feeScope: when(features.includes('FEES')),
+    studentScope: when(seesStudents(features)),
+  };
+}
+
 /** Section ids of the classes named in a teacher's permissions (one query, only when needed). */
 async function sectionsOfClasses(grants: PermissionGrant[]): Promise<ClassSections> {
   const classIds = [...new Set(grants.flatMap((g) => (g.allClasses ? [] : g.classIds)))];
@@ -52,33 +86,16 @@ async function sectionsOfClasses(grants: PermissionGrant[]): Promise<ClassSectio
   return new Map(classes.map((c) => [c._id, c.sections.map((s) => s._id)]));
 }
 
-/** The scopes for a user: everything for the Admin, nothing for a parent. */
-export async function userScopes(user: {
-  role: Role;
-  assignedSectionIds: string[];
-  permissions?: PermissionGrant[];
-}): Promise<Pick<AuthUser, 'permissions' | 'attendanceScope' | 'feeScope' | 'studentScope'>> {
-  if (user.role === 'ADMIN') {
-    return {
-      permissions: [],
-      attendanceScope: FULL_SCOPE,
-      feeScope: FULL_SCOPE,
-      studentScope: FULL_SCOPE,
-    };
-  }
-  if (user.role !== 'TEACHER') {
-    return {
-      permissions: [],
-      attendanceScope: NO_SCOPE,
-      feeScope: NO_SCOPE,
-      studentScope: NO_SCOPE,
-    };
-  }
+/** The scopes for a user: by feature for an Admin, by section for a teacher, none for a parent. */
+export async function userScopes(user: ScopeSource): Promise<Scopes> {
+  if (user.role !== 'TEACHER') return scopesWithoutSections(user);
   const grants = user.permissions ?? [];
   const classSections = await sectionsOfClasses(grants);
   const attendanceScope = scopeFor('ATTENDANCE', user.assignedSectionIds, grants, classSections);
   const feeScope = scopeFor('FEES', user.assignedSectionIds, grants, classSections);
   return {
+    isSuperAdmin: false,
+    features: [],
     permissions: grants.map((g) => g.key),
     attendanceScope,
     feeScope,
@@ -100,19 +117,14 @@ const studentScopeFor = (
  * The same scopes without the database, for scripts and tests: classes chosen in a
  * permission are not turned into sections ("all classes" still is).
  */
-export function staticScopes(user: {
-  role: Role;
-  assignedSectionIds: string[];
-  permissions?: PermissionGrant[];
-}): Pick<AuthUser, 'permissions' | 'attendanceScope' | 'feeScope' | 'studentScope'> {
-  if (user.role !== 'TEACHER') {
-    const scope = user.role === 'ADMIN' ? FULL_SCOPE : NO_SCOPE;
-    return { permissions: [], attendanceScope: scope, feeScope: scope, studentScope: scope };
-  }
+export function staticScopes(user: ScopeSource): Scopes {
+  if (user.role !== 'TEACHER') return scopesWithoutSections(user);
   const grants = user.permissions ?? [];
   const attendanceScope = scopeFor('ATTENDANCE', user.assignedSectionIds, grants, new Map());
   const feeScope = scopeFor('FEES', user.assignedSectionIds, grants, new Map());
   return {
+    isSuperAdmin: false,
+    features: [],
     permissions: grants.map((g) => g.key),
     attendanceScope,
     feeScope,
@@ -132,7 +144,9 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const userId = await verifyAccessToken(header.slice('Bearer '.length));
 
   const user = await User.findById(userId)
-    .select('username fullName role deviceCode assignedSectionIds studentIds permissions isActive')
+    .select(
+      'username fullName role deviceCode assignedSectionIds studentIds permissions isActive isSuperAdmin adminFeatures',
+    )
     .lean();
   if (!user?.isActive) {
     throw new AppError('UNAUTHORIZED', 'Your account is not active. Please log in again.');

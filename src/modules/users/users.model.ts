@@ -1,5 +1,10 @@
 import mongoose, { Schema, type HydratedDocument } from 'mongoose';
-import { PERMISSIONS, type PermissionGrant } from '../../common/permissions.js';
+import {
+  ADMIN_FEATURES,
+  PERMISSIONS,
+  type AdminFeature,
+  type PermissionGrant,
+} from '../../common/permissions.js';
 import { newId } from '../../common/utils/ids.js';
 import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 
@@ -29,13 +34,27 @@ export interface UserAttrs extends SyncFields {
    */
   permissions: PermissionGrant[];
   /**
+   * Admin: the Super Admin has every feature and creates the other Admins. Set only in the
+   * database (scripts/make-super-admin.ts), never through the API.
+   */
+  isSuperAdmin: boolean;
+  /** Admin: the features given by the Super Admin; null = all of them. */
+  adminFeatures: AdminFeature[] | null;
+  /**
+   * Parent: the password the school gave, encrypted (common/secretBox), so the Admin can look
+   * it up again. null when the parent chose their own.
+   */
+  portalPassword: string | null;
+  /**
    * Sync bookkeeping (never sent to phones). sectionsAddedSeq: when a section was last given
-   * to this teacher; their phone must pull again from 0 to get its older records.
+   * to this teacher (or an Admin's features changed); their phone must pull again from 0.
    * revokedSections: sections taken away, so the phone deletes their local data.
    */
   sectionsAddedSeq: number;
   revokedSections: { sectionId: string; seq: number }[];
   isActive: boolean;
+  /** Deleted by the Super Admin; only the name stays, for old receipts and attendance. */
+  isDeleted?: boolean;
   /** Optional mobile number, for the Admin's reference. */
   phone: string | null;
   /** Set when the Admin creates the user or resets the password; cleared by change-password. */
@@ -85,12 +104,16 @@ const userSchema = new Schema<UserAttrs>(
       ],
       default: [],
     },
+    isSuperAdmin: { type: Boolean, default: false },
+    adminFeatures: { type: [{ type: String, enum: ADMIN_FEATURES }], default: null },
+    portalPassword: { type: String, default: null, select: false },
     sectionsAddedSeq: { type: Number, default: 0 },
     revokedSections: {
       type: [{ _id: false, sectionId: { type: String, required: true }, seq: Number }],
       default: [],
     },
     isActive: { type: Boolean, default: true },
+    isDeleted: { type: Boolean },
     phone: { type: String, default: null, trim: true, maxlength: 25 },
     mustChangePassword: { type: Boolean, default: false },
     refreshTokenHash: { type: String, default: null, select: false },
@@ -109,6 +132,7 @@ const userSchema = new Schema<UserAttrs>(
           passwordHash,
           refreshTokenHash,
           sessionHashes,
+          portalPassword,
           sectionsAddedSeq,
           revokedSections,
           ...rest

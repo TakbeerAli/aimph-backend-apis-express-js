@@ -1,12 +1,16 @@
 import { Router, type Request, type Response } from 'express';
-import { requirePermission } from '../../common/permissions.js';
+import { requireFeature, requirePermission } from '../../common/permissions.js';
 import { z } from 'zod';
-import { authUser, requireRole } from '../../common/middleware/auth.js';
+import { authUser } from '../../common/middleware/auth.js';
 import { singleImage } from '../../common/middleware/upload.js';
 import { sendData } from '../../common/respond.js';
-import { parentAccountStatus, setUpParentAccount } from '../parents/parents.service.js';
+import {
+  parentAccountStatus,
+  portalPassword,
+  setUpParentAccount,
+} from '../parents/parents.service.js';
 import { setStudentPhoto } from './students.photo.js';
-import { studentRecord } from './students.record.js';
+import { studentRecordFor } from './students.record.js';
 import { validate } from '../../common/middleware/validate.js';
 import * as controller from './students.controller.js';
 import {
@@ -20,9 +24,10 @@ import {
   withdrawBody,
 } from './students.schemas.js';
 
-// Mounted behind requireAuth in app.ts. Staff can view; only Admin changes students.
+// Mounted behind requireAuth in app.ts. Staff can view; only an Admin with the feature changes students.
 export const studentsRouter = Router();
-const admin = requireRole('ADMIN');
+const admin = requireFeature('STUDENTS');
+const portal = requireFeature('PARENT_LOGINS');
 
 studentsRouter.get('/', validate({ query: listStudentsQuery }), controller.list);
 // Admission permission: admit students and edit their details (photo too).
@@ -42,7 +47,7 @@ studentsRouter.get(
   admin,
   validate({ params: studentIdParams }),
   async (req: Request<{ id: string }>, res: Response) => {
-    sendData(res, await studentRecord(req.params.id));
+    sendData(res, await studentRecordFor(authUser(req), req.params.id));
   },
 );
 studentsRouter.get(
@@ -74,7 +79,7 @@ const parentAccountBody = z.object({ reset: z.boolean().optional() });
 /** The family login this student is on (Admin). */
 studentsRouter.get(
   '/:id/parent-account',
-  admin,
+  portal,
   validate({ params: studentIdParams }),
   async (req: Request<{ id: string }>, res: Response) => {
     sendData(res, await parentAccountStatus(req.params.id));
@@ -84,11 +89,21 @@ studentsRouter.get(
 /** Creates or links the family login; with reset: true it gets a new password. */
 studentsRouter.post(
   '/:id/parent-account',
-  admin,
+  portal,
   validate({ params: studentIdParams, body: parentAccountBody }),
   async (req: Request<{ id: string }>, res: Response) => {
     const { reset } = req.body as z.infer<typeof parentAccountBody>;
     sendData(res, await setUpParentAccount(authUser(req), req.params.id, { reset }));
+  },
+);
+
+/** Shows the portal password the school gave. POST: every look is written to the audit log. */
+studentsRouter.post(
+  '/:id/parent-account/show-password',
+  portal,
+  validate({ params: studentIdParams }),
+  async (req: Request<{ id: string }>, res: Response) => {
+    sendData(res, await portalPassword(authUser(req), req.params.id));
   },
 );
 

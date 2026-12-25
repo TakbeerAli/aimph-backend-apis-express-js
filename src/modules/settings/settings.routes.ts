@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireRole } from '../../common/middleware/auth.js';
+import { requireFeature } from '../../common/permissions.js';
 import { validate } from '../../common/middleware/validate.js';
 import { calendarSettingsRouter } from '../calendar/calendar.routes.js';
 import { certificateSettingsRouter } from './certificate-settings.js';
@@ -12,7 +12,7 @@ export const settingsRouter = Router();
 settingsRouter.get('/', controller.get);
 settingsRouter.patch(
   '/',
-  requireRole('ADMIN'),
+  requireFeature('SETTINGS'),
   validate({ body: updateSettingsBody }),
   controller.update,
 );
@@ -20,11 +20,11 @@ settingsRouter.patch(
 settingsRouter.get('/logo', controller.getLogo);
 settingsRouter.put(
   '/logo',
-  requireRole('ADMIN'),
+  requireFeature('SETTINGS'),
   validate({ body: putLogoBody }),
   controller.putLogo,
 );
-settingsRouter.delete('/logo', requireRole('ADMIN'), controller.deleteLogo);
+settingsRouter.delete('/logo', requireFeature('SETTINGS'), controller.deleteLogo);
 
 // Certificate signer, signature and stamp (Admin only).
 settingsRouter.use('/certificate', certificateSettingsRouter);

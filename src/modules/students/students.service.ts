@@ -185,22 +185,25 @@ export async function listStudents(user: AuthUser, query: ListStudentsQuery) {
     AcademicSession.findOne({ isCurrent: true }, { _id: 1 }).lean(),
   ]);
 
-  const dues = currentSession
-    ? await Voucher.aggregate<{ _id: string; amount: number }>([
-        {
-          $match: {
-            ...OPEN_BALANCE,
-            sessionId: currentSession._id,
-            studentId: { $in: students.map((s) => s._id) },
+  // Dues are fee data: an Admin without that feature does not get them.
+  const showDues = user.role !== 'ADMIN' || user.features.includes('FEES');
+  const dues =
+    currentSession && showDues
+      ? await Voucher.aggregate<{ _id: string; amount: number }>([
+          {
+            $match: {
+              ...OPEN_BALANCE,
+              sessionId: currentSession._id,
+              studentId: { $in: students.map((s) => s._id) },
+            },
           },
-        },
-        { $group: { _id: '$studentId', amount: { $sum: '$balance' } } },
-      ])
-    : [];
+          { $group: { _id: '$studentId', amount: { $sum: '$balance' } } },
+        ])
+      : [];
   const duesByStudent = new Map(dues.map((d) => [d._id, d.amount]));
   const items = students.map((s) => ({
     ...s.toJSON(),
-    currentDues: duesByStudent.get(s._id) ?? 0,
+    ...(showDues && { currentDues: duesByStudent.get(s._id) ?? 0 }),
   }));
   return pageResult(items, total, query);
 }

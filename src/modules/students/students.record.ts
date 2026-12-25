@@ -1,5 +1,7 @@
 import { AppError } from '../../common/errors.js';
 import { toYmd } from '../../common/utils/dates.js';
+import type { AuthUser } from '../../common/middleware/auth.js';
+import { hasFeature, type AdminFeature } from '../../common/permissions.js';
 import { formatAdmissionNo } from '../../common/utils/schoolCodes.js';
 import { attendancePercent } from '../attendance/attendance.rules.js';
 import { AttendanceSheet } from '../attendance/attendance.model.js';
@@ -96,6 +98,41 @@ export interface StudentRecord {
 }
 
 const ymd = (d: Date | null | undefined) => (d ? toYmd(d) : null);
+
+/** The record without the parts this Admin's features do not cover (the app hides them). */
+export async function studentRecordFor(
+  user: AuthUser,
+  id: string,
+): Promise<StudentRecord & { hiddenParts: AdminFeature[] }> {
+  const record = await studentRecord(id);
+  const parts = [
+    'FEES',
+    'ATTENDANCE',
+    'CERTIFICATES',
+    'COMPLAINTS',
+    'VISITORS',
+    'PARENT_LOGINS',
+  ] as const;
+  const none = { generated: 0, paid: 0, waived: 0, balance: 0 };
+  return {
+    ...record,
+    // So that the app hides these parts instead of showing "none" or 0.
+    hiddenParts: parts.filter((f) => !hasFeature(user, f)),
+    ...(!hasFeature(user, 'FEES') && {
+      fees: {
+        sessions: [],
+        totals: none,
+        payments: { count: 0, collected: 0, lastPaidAt: null },
+      },
+      withdrawal: record.withdrawal && { ...record.withdrawal, duesAtWithdrawal: 0 },
+    }),
+    ...(!hasFeature(user, 'ATTENDANCE') && { attendance: { sessions: [] } }),
+    ...(!hasFeature(user, 'CERTIFICATES') && { certificates: [] }),
+    ...(!hasFeature(user, 'COMPLAINTS') && { complaints: [] }),
+    ...(!hasFeature(user, 'VISITORS') && { visits: [] }),
+    ...(!hasFeature(user, 'PARENT_LOGINS') && { parentLogin: null }),
+  };
+}
 
 export async function studentRecord(id: string): Promise<StudentRecord> {
   const doc = await Student.findById(id).lean();

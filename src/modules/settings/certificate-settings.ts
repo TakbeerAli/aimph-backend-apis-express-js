@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
-import { requirePermission } from '../../common/permissions.js';
+import { requireFeature, requirePermission } from '../../common/permissions.js';
 import { z } from 'zod';
 import { diffFields, writeAudit } from '../../common/audit.js';
-import { authUser, requireRole, type AuthUser } from '../../common/middleware/auth.js';
+import { authUser, type AuthUser } from '../../common/middleware/auth.js';
 import { singleImage } from '../../common/middleware/upload.js';
 import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
@@ -101,7 +101,7 @@ certificateSettingsRouter.get(
     sendData(res, await getCertificateSettings());
   },
 );
-certificateSettingsRouter.use(requireRole('ADMIN'));
+certificateSettingsRouter.use(requireFeature('CERTIFICATES'));
 
 certificateSettingsRouter.patch(
   '/',

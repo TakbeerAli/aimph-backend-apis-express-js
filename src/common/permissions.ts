@@ -7,7 +7,8 @@ import type { AuthUser } from './middleware/auth.js';
  *   ATTENDANCE, FEES       mark attendance / collect fees, for all classes or chosen classes
  *   VISITORS, ADMISSION,   the visitor register, admitting (and editing) students,
  *   CERTIFICATES, EXPENSES certificates, and the income & expense book
- * The Admin can always do everything; parents have none of these.
+ * An Admin has the features the Super Admin gave (ADMIN_FEATURES, all by default); parents
+ * have none of these.
  */
 
 export const PERMISSIONS = [
@@ -19,6 +20,61 @@ export const PERMISSIONS = [
   'EXPENSES',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
+
+/**
+ * What the Super Admin can give an Admin. An Admin with every feature (the default) has
+ * `adminFeatures: null`, so features added later are included too.
+ */
+export const ADMIN_FEATURES = [
+  'STUDENTS', // admit, edit, withdraw, promote, school records
+  'PARENT_LOGINS', // student portal logins and their passwords
+  'ATTENDANCE',
+  'FEES', // vouchers, payments, fee structure, fee reports
+  'EXPENSES',
+  'CERTIFICATES',
+  'RESULTS',
+  'TESTS',
+  'COMPLAINTS',
+  'VISITORS',
+  'TEACHERS',
+  'SETTINGS', // school profile, sessions, classes, calendar
+  'ASSISTANT',
+] as const;
+export type AdminFeature = (typeof ADMIN_FEATURES)[number];
+
+/** Features that need the students' list (an Admin with none of them never gets it). */
+const NEED_STUDENTS: readonly AdminFeature[] = [
+  'STUDENTS',
+  'PARENT_LOGINS',
+  'ATTENDANCE',
+  'FEES',
+  'CERTIFICATES',
+  'RESULTS',
+  'TESTS',
+  'COMPLAINTS',
+  'VISITORS',
+];
+
+export const seesStudents = (features: readonly AdminFeature[]) =>
+  features.some((f) => NEED_STUDENTS.includes(f));
+
+/** The features of an Admin account; none for other roles. */
+export const featuresOf = (user: {
+  role: string;
+  isSuperAdmin?: boolean;
+  adminFeatures?: readonly AdminFeature[] | null;
+}): AdminFeature[] =>
+  user.role !== 'ADMIN'
+    ? []
+    : user.isSuperAdmin || !user.adminFeatures
+      ? [...ADMIN_FEATURES]
+      : [...user.adminFeatures];
+
+/** A MongoDB filter for the Admins who have this feature (who to notify). */
+export const adminsWith = (feature: AdminFeature) => ({
+  role: 'ADMIN' as const,
+  $or: [{ isSuperAdmin: true }, { adminFeatures: null }, { adminFeatures: feature }],
+});
 
 /** The two permissions that apply to classes (all of them, or the ones chosen). */
 export const CLASS_PERMISSIONS: readonly Permission[] = ['ATTENDANCE', 'FEES'];
@@ -70,16 +126,46 @@ export const inScope = (scope: SectionScope, sectionId: string) =>
 export const scopeCondition = (scope: SectionScope) =>
   scope.all ? undefined : { $in: scope.sectionIds };
 
-/** Admin: always. Teacher: only when the Admin gave this permission. */
-export const hasPermission = (user: AuthUser, key: Permission) =>
-  user.role === 'ADMIN' || (user.role === 'TEACHER' && user.permissions.includes(key));
+/** An Admin (never a teacher) with this feature. */
+export const hasFeature = (user: AuthUser, feature: AdminFeature) =>
+  user.role === 'ADMIN' && user.features.includes(feature);
 
-/** Route guard: the Admin, or a teacher with this permission. */
+/** Admin: with the matching feature. Teacher: only when the Admin gave this permission. */
+export const hasPermission = (user: AuthUser, key: Permission) =>
+  hasFeature(user, key === 'ADMISSION' ? 'STUDENTS' : key) ||
+  (user.role === 'TEACHER' && user.permissions.includes(key));
+
+const forbidden = () => new AppError('FORBIDDEN', 'You do not have permission to do this.');
+
+/** Route guard: only an Admin who has one of these features. */
+export function requireFeature(...features: AdminFeature[]): RequestHandler {
+  return (req, _res, next) => {
+    const user = req.user;
+    if (!user || !features.some((f) => hasFeature(user, f))) throw forbidden();
+    next();
+  };
+}
+
+/** Route guard for modules teachers use too: an Admin needs one of these features. */
+export function adminNeeds(...features: AdminFeature[]): RequestHandler {
+  return (req, _res, next) => {
+    const user = req.user;
+    if (!user) throw forbidden();
+    if (user.role === 'ADMIN' && !features.some((f) => hasFeature(user, f))) throw forbidden();
+    next();
+  };
+}
+
+/** Route guard: the Super Admin only. */
+export const requireSuperAdmin: RequestHandler = (req, _res, next) => {
+  if (!req.user?.isSuperAdmin) throw forbidden();
+  next();
+};
+
+/** Route guard: an Admin with the matching feature, or a teacher with this permission. */
 export function requirePermission(key: Permission): RequestHandler {
   return (req, _res, next) => {
-    if (!req.user || !hasPermission(req.user, key)) {
-      throw new AppError('FORBIDDEN', 'You do not have permission to do this.');
-    }
+    if (!req.user || !hasPermission(req.user, key)) throw forbidden();
     next();
   };
 }

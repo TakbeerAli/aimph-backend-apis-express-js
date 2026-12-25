@@ -1,9 +1,11 @@
 import type { AuthUser } from '../../common/middleware/auth.js';
+import { hasFeature } from '../../common/permissions.js';
 import { currentFeeMonth, today, todayString } from '../../common/utils/dates.js';
 import { Payment, type PaymentDoc } from '../payments/payments.model.js';
 import {
   collectionSummary,
   dayRange,
+  emptyByMethod,
   monthRange,
   type CollectionSummary,
 } from '../reports/collection.js';
@@ -26,7 +28,7 @@ export interface Dashboard {
 
 /**
  * Admin: school totals. Teacher: collections from their own receipts; pending, students and
- * defaulters for their sections.
+ * defaulters for their sections. An Admin without the fees feature gets no amounts.
  */
 export async function getDashboard(user: AuthUser): Promise<Dashboard> {
   const isTeacher = user.role === 'TEACHER';
@@ -70,6 +72,19 @@ export async function getDashboard(user: AuthUser): Promise<Dashboard> {
     Payment.find(ownReceipts).sort({ paidAt: -1 }).limit(5),
   ]);
 
+  if (user.role === 'ADMIN' && !hasFeature(user, 'FEES')) {
+    const none = { total: 0, count: 0, byMethod: emptyByMethod() };
+    return {
+      date,
+      feeMonth,
+      todayCollection: none,
+      monthCollection: none,
+      totalPending: 0,
+      activeStudents,
+      defaulters: 0,
+      recentPayments: [],
+    };
+  }
   return {
     date,
     feeMonth,

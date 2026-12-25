@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
-import { authUser, requireRole } from '../../common/middleware/auth.js';
+import { authUser } from '../../common/middleware/auth.js';
+import { requireFeature } from '../../common/permissions.js';
 import { validate } from '../../common/middleware/validate.js';
 import { sendData } from '../../common/respond.js';
 import {
@@ -24,7 +25,7 @@ import {
 
 // Mounted behind requireAuth in app.ts. Everyone reads the calendar; only Admin changes it.
 export const calendarRouter = Router();
-const admin = requireRole('ADMIN');
+const admin = requireFeature('SETTINGS', 'ATTENDANCE');
 
 calendarRouter.get(
   '/',

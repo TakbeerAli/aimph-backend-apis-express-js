@@ -195,6 +195,8 @@ export async function changePassword(
     if (user.role === 'PARENT') {
       // Other phones on the family login must sign in again with the new password.
       user.sessionHashes = [hashToken(tokens.refreshToken)];
+      // Their own password is private: the Admin can only make a new one.
+      user.portalPassword = null;
     } else {
       user.refreshTokenHash = hashToken(tokens.refreshToken);
     }

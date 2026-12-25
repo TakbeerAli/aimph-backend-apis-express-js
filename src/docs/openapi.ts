@@ -110,9 +110,11 @@ import {
 } from '../modules/students/students.schemas.js';
 import { pullQuery, pushBody } from '../modules/sync/sync.schemas.js';
 import {
+  createAdminBody,
   createTeacherBody,
   listUsersQuery,
   resetPasswordBody,
+  updateAdminBody,
   updateTeacherBody,
 } from '../modules/users/users.schemas.js';
 import {
@@ -168,6 +170,13 @@ const routes: Route[] = [
   }),
 
   r('get', '/users', 'Users', 'List users', 'admin', { query: listUsersQuery }),
+  r('get', '/admins', 'Admins', 'Admin accounts and their features (Super Admin only)', 'admin'),
+  r('post', '/admins', 'Admins', 'Create an Admin with all or chosen features', 'admin', {
+    body: createAdminBody,
+  }),
+  r('patch', '/admins/{id}', 'Admins', 'Change name, phone, active flag, features', 'admin', {
+    body: updateAdminBody,
+  }),
   r('get', '/teachers', 'Teachers', 'Teachers, plus sections without a teacher', 'admin'),
   r('post', '/teachers', 'Teachers', 'Create a teacher (phone code T01, T02 … is given)', 'admin', {
     body: createTeacherBody,
@@ -455,6 +464,13 @@ const routes: Route[] = [
   r('post', '/students/{id}/photo', 'Students', 'Upload the student photo', 'admin', {
     upload: true,
   }),
+  r(
+    'post',
+    '/students/{id}/parent-account/show-password',
+    'Parents',
+    'The portal password the school gave (null if the parent chose their own); audited',
+    'admin',
+  ),
   r('get', '/students/{id}/record', 'Students', 'Full school record of a student', 'admin'),
   r('get', '/complaints', 'Complaints', 'Complaints (teachers: their sections)', 'any', {
     query: listComplaintsQuery,

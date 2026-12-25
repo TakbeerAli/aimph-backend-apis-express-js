@@ -9,6 +9,7 @@ import { buildOpenApiDocument } from './docs/openapi.js';
 import { env } from './config/env.js';
 import { logger } from './common/logger.js';
 import { requireAuth, requireRole } from './common/middleware/auth.js';
+import { adminNeeds } from './common/permissions.js';
 import { errorHandler } from './common/middleware/errorHandler.js';
 import { notFound } from './common/middleware/notFound.js';
 import { createApiLimiter, createLoginLimiter } from './common/middleware/rateLimit.js';
@@ -26,7 +27,7 @@ import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { reportsRouter } from './modules/reports/reports.routes.js';
 import { setupRouter } from './modules/setup/setup.routes.js';
 import { syncRouter } from './modules/sync/sync.routes.js';
-import { teachersRouter, usersRouter } from './modules/users/users.routes.js';
+import { adminsRouter, teachersRouter, usersRouter } from './modules/users/users.routes.js';
 import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { attendanceRouter } from './modules/attendance/attendance.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
@@ -77,34 +78,42 @@ export function createApp(): Express {
   const authed = [requireAuth, requireRole('ADMIN', 'TEACHER'), apiLimiter];
   const parentOnly = [requireAuth, requireRole('PARENT'), apiLimiter];
 
+  // adminNeeds: a limited Admin must have that feature; teachers are limited inside the module.
+  // The other modules check features in their own routes (reading them is needed everywhere).
   const api = express.Router();
   api.use('/health', healthRouter);
   api.use('/auth', createAuthRouter({ login: createLoginLimiter(), api: apiLimiter }));
   api.use('/users', ...authed, usersRouter);
   api.use('/teachers', ...authed, teachersRouter);
+  api.use('/admins', ...authed, adminsRouter);
   api.use('/calendar', ...authed, calendarRouter);
-  api.use('/attendance', ...authed, attendanceRouter);
+  api.use('/attendance', ...authed, adminNeeds('ATTENDANCE'), attendanceRouter);
   api.use('/settings', ...authed, settingsRouter);
   api.use('/sessions', ...authed, sessionsRouter);
   api.use('/classes', ...authed, classesRouter);
   api.use('/students', ...authed, studentsRouter);
-  api.use('/fee-structures', ...authed, feeStructuresRouter);
-  api.use('/vouchers', ...authed, vouchersRouter);
-  api.use('/payments', ...authed, paymentsRouter);
+  api.use(
+    '/fee-structures',
+    ...authed,
+    adminNeeds('FEES', 'STUDENTS', 'SETTINGS'),
+    feeStructuresRouter,
+  );
+  api.use('/vouchers', ...authed, adminNeeds('FEES'), vouchersRouter);
+  api.use('/payments', ...authed, adminNeeds('FEES'), paymentsRouter);
   api.use('/dashboard', ...authed, dashboardRouter);
-  api.use('/reports', ...authed, reportsRouter);
+  api.use('/reports', ...authed, adminNeeds('FEES'), reportsRouter);
   api.use('/sync', ...authed, syncRouter);
   api.use('/setup', ...authed, setupRouter);
   api.use('/certificates', ...authed, certificatesRouter);
-  api.use('/complaints', ...authed, complaintsRouter);
+  api.use('/complaints', ...authed, adminNeeds('COMPLAINTS'), complaintsRouter);
   api.use('/expenses', ...authed, expensesRouter);
   api.use('/visitors', ...authed, visitorsRouter);
-  api.use('/result-settings', ...authed, resultSettingsRouter);
-  api.use('/subjects', ...authed, subjectsRouter);
-  api.use('/class-subjects', ...authed, classSubjectsRouter);
-  api.use('/exams', ...authed, examsRouter);
-  api.use('/tests', ...authed, testsRouter);
-  api.use('/assistant', ...authed, assistantRouter);
+  api.use('/result-settings', ...authed, adminNeeds('RESULTS'), resultSettingsRouter);
+  api.use('/subjects', ...authed, adminNeeds('RESULTS'), subjectsRouter);
+  api.use('/class-subjects', ...authed, adminNeeds('RESULTS'), classSubjectsRouter);
+  api.use('/exams', ...authed, adminNeeds('RESULTS'), examsRouter);
+  api.use('/tests', ...authed, adminNeeds('TESTS'), testsRouter);
+  api.use('/assistant', ...authed, adminNeeds('ASSISTANT'), assistantRouter);
   api.use('/parent', ...parentOnly, parentRouter);
   api.use('/notifications', requireAuth, apiLimiter, notificationsRouter);
   app.use('/api/v1', api);

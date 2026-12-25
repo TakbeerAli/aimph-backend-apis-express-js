@@ -1,4 +1,4 @@
-import { CLASS_PERMISSIONS, PERMISSIONS } from '../../common/permissions.js';
+import { ADMIN_FEATURES, CLASS_PERMISSIONS, PERMISSIONS } from '../../common/permissions.js';
 import { z } from 'zod';
 import { pageQuery } from '../../common/utils/pagination.js';
 import { phoneSchema } from '../../common/utils/phone.js';
@@ -91,8 +91,32 @@ export const updateTeacherBody = z
   .partial()
   .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to update.' });
 
+/** null: every feature, also those added later. Otherwise at least one. */
+const features = z
+  .array(z.enum(ADMIN_FEATURES))
+  .min(1, 'Choose at least one feature.')
+  .max(ADMIN_FEATURES.length)
+  .transform((list) => ADMIN_FEATURES.filter((f) => list.includes(f)))
+  .nullable();
+
+/** POST /admins (Super Admin). The phone code (A2, A3 …) is given by the server. */
+export const createAdminBody = z.object({
+  fullName,
+  username,
+  password: newPassword,
+  phone: phone.optional(),
+  features,
+});
+
+export const updateAdminBody = z
+  .object({ fullName, isActive: z.boolean(), phone: phone.nullable(), features })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to update.' });
+
 export const resetPasswordBody = z.object({ newPassword });
 
 export type ListUsersQuery = z.infer<typeof listUsersQuery>;
 export type CreateTeacherInput = z.infer<typeof createTeacherBody>;
 export type UpdateTeacherInput = z.infer<typeof updateTeacherBody>;
+export type CreateAdminInput = z.infer<typeof createAdminBody>;
+export type UpdateAdminInput = z.infer<typeof updateAdminBody>;

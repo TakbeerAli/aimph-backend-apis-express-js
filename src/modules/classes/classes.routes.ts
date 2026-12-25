@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireRole } from '../../common/middleware/auth.js';
+import { requireFeature } from '../../common/permissions.js';
 import { validate } from '../../common/middleware/validate.js';
 import * as controller from './classes.controller.js';
 import {
@@ -14,7 +14,7 @@ import {
 // Mounted behind requireAuth in app.ts. Classes are never deleted, only deactivated. A section
 // can be deleted; one with old records is hidden instead (see deleteSection).
 export const classesRouter = Router();
-const admin = requireRole('ADMIN');
+const admin = requireFeature('SETTINGS');
 
 classesRouter.get('/', controller.list);
 classesRouter.post('/', admin, validate({ body: createClassBody }), controller.create);

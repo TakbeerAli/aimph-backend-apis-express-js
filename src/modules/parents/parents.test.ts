@@ -106,7 +106,7 @@ describe('parent logins', () => {
     // Signs in with the phone number in the usual Pakistani form.
     const signedIn = await signIn('0345-1112233', password);
     expect(signedIn.status).toBe(200);
-    expect(signedIn.body.data.user).toMatchObject({ role: 'PARENT', mustChangePassword: true });
+    expect(signedIn.body.data.user).toMatchObject({ role: 'PARENT', mustChangePassword: false });
     const parent = signedIn.body.data as Tokens;
     const asParent = (path: string) => request(app).get(path).set('Authorization', bearer(parent));
 

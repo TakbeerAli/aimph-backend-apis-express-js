@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "create-admin": "tsx scripts/create-admin.ts",
+    "make-super-admin": "tsx scripts/make-super-admin.ts",
     "seed": "tsx scripts/seed.ts",
     "migrate:admission-class": "tsx scripts/backfill-admission-class.ts",
     "migrate:teachers": "tsx scripts/migrate-teachers.ts",
