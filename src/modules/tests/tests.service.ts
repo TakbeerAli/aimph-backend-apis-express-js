@@ -629,6 +629,17 @@ export async function studentTestReport(user: AuthUser, studentId: string, f: Te
   };
 }
 
+/** For the parent's page (ownership is checked there): submitted tests of every teacher. */
+export async function childTestReport(studentId: string) {
+  const marks = await TestMark.find({ studentId, isDeleted: false });
+  const tests = await Test.find({
+    _id: { $in: marks.map((m) => m.testId) },
+    status: 'SUBMITTED',
+    isDeleted: false,
+  });
+  return studentReport(tests.map(asInfo), marks.map(markInfo));
+}
+
 export async function teacherTestReport(user: AuthUser, f: TestFiltersInput) {
   const { tests } = await testsAndMarks(user, { ...f, status: undefined });
   const teachers = await User.find({ role: 'TEACHER', isActive: true }, { fullName: 1 }).lean();

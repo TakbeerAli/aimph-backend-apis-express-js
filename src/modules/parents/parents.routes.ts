@@ -8,6 +8,9 @@ import {
   childAttendance,
   childFees,
   childProfile,
+  childResultCard,
+  childResults,
+  childTests,
   childVoucher,
   listChildren,
 } from './parents.service.js';
@@ -15,6 +18,8 @@ import { parentComplaintsRouter } from '../complaints/complaints.routes.js';
 
 const childParams = z.object({ id: z.string().min(1).max(64) });
 const voucherParams = childParams.extend({ voucherId: z.string().min(1).max(64) });
+
+const examParams = childParams.extend({ examId: z.string().min(1).max(64) });
 
 // Mounted behind requireAuth + requireRole('PARENT') in app.ts.
 export const parentRouter = Router();
@@ -56,5 +61,29 @@ parentRouter.get(
   async (req: Request<{ id: string }>, res: Response) => {
     const { month } = req.query as unknown as { month: string };
     sendData(res, await childAttendance(authUser(req), req.params.id, month));
+  },
+);
+
+parentRouter.get(
+  '/children/:id/tests',
+  validate({ params: childParams }),
+  async (req: Request<{ id: string }>, res: Response) => {
+    sendData(res, await childTests(authUser(req), req.params.id));
+  },
+);
+
+parentRouter.get(
+  '/children/:id/results',
+  validate({ params: childParams }),
+  async (req: Request<{ id: string }>, res: Response) => {
+    sendData(res, await childResults(authUser(req), req.params.id));
+  },
+);
+
+parentRouter.get(
+  '/children/:id/results/:examId',
+  validate({ params: examParams }),
+  async (req: Request<{ id: string; examId: string }>, res: Response) => {
+    sendData(res, await childResultCard(authUser(req), req.params.id, req.params.examId));
   },
 );

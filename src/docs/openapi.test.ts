@@ -19,7 +19,7 @@ describe('API docs', () => {
     // certificates, DELETE section, /teachers (create/update moved from /users), calendar,
     // attendance sheet and reports, parent logins (3 Admin + 3 parent), complaints (4 staff +
     // 4 parent), income & expense (5), visitors (4), the student record (1), results (24), the assistant (1) and tests (14).
-    expect(operations).toBe(166);
+    expect(operations).toBe(169);
     // Request schemas come from the Zod schemas used for validation.
     const login = res.body.paths['/auth/login'].post;
     expect(login.requestBody.content['application/json'].schema.required).toEqual([

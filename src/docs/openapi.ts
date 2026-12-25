@@ -674,6 +674,15 @@ const routes: Route[] = [
     'any',
     { body: registerDeviceBody },
   ),
+  r('get', '/parent/children/{id}/tests', 'Parents', 'Class test marks of a child', 'parent'),
+  r('get', '/parent/children/{id}/results', 'Parents', 'Published exam results', 'parent'),
+  r(
+    'get',
+    '/parent/children/{id}/results/{examId}',
+    'Parents',
+    'One result card, to print',
+    'parent',
+  ),
   r('get', '/parent/children/{id}/fees', 'Parents', 'Vouchers and receipts of a child', 'parent'),
   r(
     'get',

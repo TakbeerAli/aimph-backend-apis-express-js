@@ -10,6 +10,8 @@ import { studentMonth, type StudentMonth } from '../attendance/attendance.report
 import { hashPassword } from '../auth/password.js';
 import { SchoolClass } from '../classes/classes.model.js';
 import { Payment } from '../payments/payments.model.js';
+import { Exam, ExamResult, type ExamResultAttrs } from '../results/results.models.js';
+import { childTestReport } from '../tests/tests.service.js';
 import { Student, type StudentAttrs } from '../students/students.model.js';
 import { User, type UserDoc } from '../users/users.model.js';
 import { AcademicSession } from '../sessions/sessions.model.js';
@@ -437,4 +439,81 @@ export async function childAttendance(
   assertOwnChild(user, studentId);
   // The section check inside only limits teachers; ownership was checked above.
   return studentMonth(user, studentId, month);
+}
+
+/* ---------- Parent: tests and results ---------- */
+
+/** The child's marks in submitted class tests, by subject (never another child's). */
+export async function childTests(user: AuthUser, studentId: string) {
+  assertOwnChild(user, studentId);
+  return childTestReport(studentId);
+}
+
+const PUBLISHED = { status: 'PUBLISHED', isDeleted: false } as const;
+
+/** The position is for parents only when the school prints it on the card. */
+const forParent = (result: ExamResultAttrs, showPosition: boolean) => ({
+  ...result,
+  complete: true,
+  ...(!showPosition && { classPosition: null, sectionPosition: null }),
+});
+
+/** Published exam results of the child, newest first. */
+export async function childResults(user: AuthUser, studentId: string) {
+  assertOwnChild(user, studentId);
+  const [results, settings] = await Promise.all([
+    ExamResult.find({ studentId }).lean(),
+    getSettings(),
+  ]);
+  const exams = await Exam.find(
+    { _id: { $in: results.map((r) => r.examId) }, ...PUBLISHED },
+    { name: 1, type: 1, startDate: 1, endDate: 1, publishedAt: 1 },
+  )
+    .sort({ startDate: -1 })
+    .lean();
+  const byExam = new Map(results.map((r) => [r.examId, r]));
+  return exams.map((exam) => ({
+    exam,
+    result: forParent(byExam.get(exam._id)!, settings.results.card.showPosition),
+  }));
+}
+
+/** Everything needed to show and print the child's result card as the school prints it. */
+export async function childResultCard(user: AuthUser, studentId: string, examId: string) {
+  assertOwnChild(user, studentId);
+  const [exam, result] = await Promise.all([
+    Exam.findOne({ _id: examId, ...PUBLISHED }).lean(),
+    ExamResult.findOne({ examId, studentId }).lean(),
+  ]);
+  if (!exam || !result) throw new AppError('NOT_FOUND', 'Result not found.');
+  const [student, session, settings, logo] = await Promise.all([
+    Student.findById(studentId, { photoUrl: 1 }).lean(),
+    AcademicSession.findById(exam.sessionId, { name: 1 }).lean(),
+    getSettings(),
+    getLogo(),
+  ]);
+  const plain = settings.toObject();
+  return {
+    exam: {
+      _id: exam._id,
+      sessionId: exam.sessionId,
+      name: exam.name,
+      type: exam.type,
+      classIds: [result.classId],
+      startDate: exam.startDate,
+      endDate: exam.endDate,
+      status: exam.status,
+      subjectsSnapshot: exam.subjectsSnapshot.filter((c) => c.classId === result.classId),
+      gradeScaleSnapshot: exam.gradeScaleSnapshot,
+      ruleSnapshot: exam.ruleSnapshot,
+      headerSnapshot: exam.headerSnapshot,
+      publishedAt: exam.publishedAt,
+    },
+    result: forParent(result, plain.results.card.showPosition),
+    photoUrl: student?.photoUrl ?? null,
+    sessionName: session?.name ?? '',
+    settings: plain.results,
+    schoolName: plain.schoolName,
+    logo: logo.dataUri,
+  };
 }
