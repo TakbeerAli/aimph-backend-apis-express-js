@@ -3,7 +3,7 @@ import { inScope } from '../../common/permissions.js';
 import { writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
-import { businessDayEnd, businessDayStart, currentFeeMonth } from '../../common/utils/dates.js';
+import { businessDayEnd, businessDayStart } from '../../common/utils/dates.js';
 import { formatPkr, sumAmounts } from '../../common/utils/money.js';
 import {
   pageResult,
@@ -13,6 +13,7 @@ import {
 } from '../../common/utils/pagination.js';
 import { withTransaction } from '../../db/transaction.js';
 import { Student } from '../students/students.model.js';
+import { escapeRegex, studentSearchConditions } from '../students/students.search.js';
 import { User } from '../users/users.model.js';
 import { recalcVoucher } from '../vouchers/voucher.calc.js';
 import { Voucher, type VoucherDoc } from '../vouchers/vouchers.model.js';
@@ -64,7 +65,7 @@ async function duplicateResult(payment: PaymentDoc): Promise<CreatePaymentResult
 
 /**
  * Loads the student's vouchers named in `allocations` and checks they can take money:
- * same student, not cancelled, not a future month.
+ * same student, not cancelled. A month whose voucher is already made can be paid in advance.
  */
 async function loadPayableVouchers(
   studentId: string,
@@ -75,8 +76,6 @@ async function loadPayableVouchers(
     _id: { $in: allocations.map((a) => a.voucherId) },
   }).session(session);
   const byId = new Map(vouchers.map((v) => [v._id, v]));
-  const thisMonth = currentFeeMonth();
-
   for (const { voucherId } of allocations) {
     const voucher = byId.get(voucherId);
     if (!voucher || voucher.studentId !== studentId) {
@@ -86,12 +85,6 @@ async function loadPayableVouchers(
     }
     if (voucher.status === 'CANCELLED') {
       throw new AppError('VALIDATION_ERROR', `Voucher ${voucher.voucherNo} is cancelled.`);
-    }
-    if (voucher.feeMonth > thisMonth) {
-      throw new AppError(
-        'VALIDATION_ERROR',
-        `Future months cannot be paid (${voucher.voucherNo} is for ${voucher.feeMonth}).`,
-      );
     }
   }
   return byId;
@@ -430,7 +423,20 @@ export async function listPayments(
   if (query.method) filter.method = query.method;
   if (query.status) filter.status = query.status;
   if (query.studentId) filter.studentId = query.studentId;
-  if (query.q) filter.receiptNo = { $regex: query.q.toUpperCase().replace(/[^A-Z0-9-]/g, '') };
+  const and: QueryFilter<PaymentAttrs>[] = [];
+  if (query.q) {
+    // Receipt no., or the student's name, father's name, admission no. or phone.
+    const receipt = query.q.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const students = await Student.find({ $and: studentSearchConditions(query.q) }, { _id: 1 })
+      .limit(2000)
+      .lean();
+    and.push({
+      $or: [
+        ...(receipt ? [{ receiptNo: { $regex: escapeRegex(receipt) } }] : []),
+        { studentId: { $in: students.map((s) => s._id) } },
+      ],
+    });
+  }
   if (query.from || query.to) {
     filter.paidAt = {
       ...(query.from && { $gte: businessDayStart(query.from) }),
@@ -438,7 +444,8 @@ export async function listPayments(
     };
   }
   // Teacher: both conditions must hold, so asking for someone else's payments finds nothing.
-  if (user.role === 'TEACHER') filter.$and = [ownOnly(user)];
+  if (user.role === 'TEACHER') and.push(ownOnly(user));
+  if (and.length > 0) filter.$and = and;
 
   const [items, total] = await Promise.all([
     Payment.find(filter).sort(toMongoSort(query.sort)).skip(skipFor(query)).limit(query.limit),

@@ -63,7 +63,10 @@ export interface VoucherAttrs extends SyncFields {
   waivedAmount: number;
   balance: number;
   status: VoucherStatus;
-  /** Display only: unpaid balance of earlier vouchers in the same session. Never in totalAmount. */
+  /**
+   * Display only: unpaid balance of earlier vouchers in the same session when this voucher was
+   * made. Never in totalAmount. The API sends today's amount instead (withCurrentDues).
+   */
   previousDues: { amount: number; months: string[] };
   cancellation: { by: string; at: Date; reason: string } | null;
 }

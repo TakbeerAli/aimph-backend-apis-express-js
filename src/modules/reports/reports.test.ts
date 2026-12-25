@@ -385,6 +385,11 @@ describe('reports and dashboard', () => {
       const next = await createSession(school.actor, { name: '2027-28' });
       await setCurrentSession(school.actor, next._id);
 
+      // Class-wise for a month of the old session still finds that session's vouchers.
+      const sep = await get(adminTokens, '/api/v1/reports/class-wise?feeMonth=2026-09');
+      expect(sep.body.data.sessionId).toBe(school.sessionId);
+      expect(sep.body.data.classes[0]).toMatchObject({ generated: 5000, collected: 5000 });
+
       const res = await get(adminTokens, '/api/v1/reports/previous-session-dues');
 
       expect(res.body.data.sessions.map((s: { name: string }) => s.name)).toEqual(['2026-27']);

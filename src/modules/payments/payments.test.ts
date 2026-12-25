@@ -286,16 +286,16 @@ describe('payments', () => {
       expect(await Payment.countDocuments()).toBe(0);
     });
 
-    it('rejects future months and cancelled vouchers', async () => {
+    it('accepts a month paid in advance; rejects cancelled vouchers', async () => {
       await generateVouchers(school.actor, {
         feeMonth: '2026-12',
         scope: 'ALL',
         addExamFee: false,
       });
       const dec = (await Voucher.findOne({ studentId: ali._id, feeMonth: '2026-12' }).orFail())._id;
-      const future = await pay(staff1Tokens, payBody('S1', [{ voucherId: dec, amount: 2500 }]));
-      expect(future.status).toBe(400);
-      expect(future.body.error.message).toMatch(/Future months/);
+      // December's voucher is made early: it can be paid before December starts.
+      const advance = await pay(staff1Tokens, payBody('S1', [{ voucherId: dec, amount: 2500 }]));
+      expect(advance.status).toBe(201);
 
       await cancel(school.actor, v.oct, { reason: 'Mistake' });
       const cancelled = await pay(
@@ -562,6 +562,25 @@ describe('payments', () => {
       expect(day19.body.data.items.map((p: { receiptNo: string }) => p.receiptNo)).toEqual([
         'R-S2-00001',
       ]);
+    });
+
+    it('searches by receipt no., student name, father name or admission no.', async () => {
+      const receipts = async (q: string, tokens = adminTokens) =>
+        (
+          (await get(tokens, `${api}?q=${encodeURIComponent(q)}`)).body.data.items as {
+            receiptNo: string;
+          }[]
+        )
+          .map((p) => p.receiptNo)
+          .sort();
+      const both = ['R-S1-00001', 'R-S2-00001'];
+      expect(await receipts('s2-00001')).toEqual(['R-S2-00001']);
+      expect(await receipts(ali.fullName.split(' ')[0]!.toLowerCase())).toEqual(both);
+      expect(await receipts(ali.guardian.fatherName)).toEqual(both);
+      expect(await receipts(String(ali.admissionNo))).toEqual(both);
+      expect(await receipts('nobody-like-this')).toEqual([]);
+      // A teacher still sees only their own payments.
+      expect(await receipts(ali.fullName, staff1Tokens)).toEqual(['R-S1-00001']);
     });
 
     it('GET /vouchers/:id includes its payments', async () => {

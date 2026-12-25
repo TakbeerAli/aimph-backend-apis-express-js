@@ -25,18 +25,22 @@ export async function generate(req: Request, res: Response): Promise<void> {
 }
 
 export async function list(req: Request, res: Response): Promise<void> {
-  sendData(res, await vouchersService.listVouchers(req.query as unknown as ListVouchersQuery));
+  sendData(
+    res,
+    await vouchersService.listVouchers(authUser(req), req.query as unknown as ListVouchersQuery),
+  );
 }
 
 /** The voucher plus the payments applied to it (Staff: see paymentsForVoucher). */
 export async function get(req: Request<IdParams>, res: Response): Promise<void> {
   const voucher = await vouchersService.getVoucher(req.params.id);
   const payments = await paymentsForVoucher(authUser(req), voucher);
-  sendData(res, { ...voucher.toJSON(), payments });
+  sendData(res, { ...(await vouchersService.withCurrentDues(voucher)), payments });
 }
 
 export async function getByNo(req: Request<{ voucherNo: string }>, res: Response): Promise<void> {
-  sendData(res, await vouchersService.getVoucherByNo(req.params.voucherNo));
+  const voucher = await vouchersService.getVoucherByNo(req.params.voucherNo);
+  sendData(res, await vouchersService.withCurrentDues(voucher));
 }
 
 export async function fine(req: Request<IdParams>, res: Response): Promise<void> {

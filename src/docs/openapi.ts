@@ -610,6 +610,14 @@ const routes: Route[] = [
     { query: reportQuery },
   ),
   r('get', '/parent/children', 'Parents', 'The children on this family login', 'parent'),
+  r('get', '/parent/children/{id}', 'Parents', "A child's details", 'parent'),
+  r(
+    'get',
+    '/parent/children/{id}/vouchers/{voucherId}',
+    'Parents',
+    'One fee voucher of a child, with all that is printed on it',
+    'parent',
+  ),
   r('get', '/parent/children/{id}/fees', 'Parents', 'Vouchers and receipts of a child', 'parent'),
   r(
     'get',
