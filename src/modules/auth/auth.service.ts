@@ -4,6 +4,7 @@ import { logger } from '../../common/logger.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
 import { withTransaction } from '../../db/transaction.js';
 import { parsePhone, phoneDigits } from '../../common/utils/phone.js';
+import { PushDevice } from '../notifications/devices.model.js';
 import { MAX_PARENT_SESSIONS, User, type UserDoc } from '../users/users.model.js';
 import type { ChangePasswordInput, LoginInput } from './auth.schemas.js';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './password.js';
@@ -85,6 +86,8 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       user.refreshTokenHash = hashToken(tokens.refreshToken);
       user.lastLoginAt = new Date();
       await user.save({ session });
+      // Staff are signed in on one phone: the previous one gets no more notifications.
+      await PushDevice.deleteMany({ userId: user._id }, { session });
     }
     await writeAudit(session, {
       action: 'LOGIN',
@@ -140,7 +143,11 @@ export async function refresh(refreshToken: string): Promise<TokenPair> {
 }
 
 /** Parents: signs out only this phone when the app sends its refresh token, else all phones. */
-export async function logout(user: AuthUser, refreshToken?: string): Promise<void> {
+export async function logout(
+  user: AuthUser,
+  refreshToken?: string,
+  pushToken?: string,
+): Promise<void> {
   await withTransaction(async (session) => {
     const update =
       user.role === 'PARENT'
@@ -149,6 +156,14 @@ export async function logout(user: AuthUser, refreshToken?: string): Promise<voi
           : { $set: { sessionHashes: [] } }
         : { $set: { refreshTokenHash: null } };
     await User.updateOne({ _id: user.id }, update, { session });
+    // The phone that leaves gets no more notifications.
+    const onlyThisPhone = user.role === 'PARENT' && refreshToken;
+    if (pushToken || !onlyThisPhone) {
+      await PushDevice.deleteMany(
+        { userId: user.id, ...(onlyThisPhone && { _id: pushToken }) },
+        { session },
+      );
+    }
   });
 }
 

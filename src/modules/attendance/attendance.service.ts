@@ -8,6 +8,7 @@ import { withTransaction } from '../../db/transaction.js';
 import { dayInfo, type DayInfo } from '../calendar/calendar.rules.js';
 import { calendarRules, calendarRulesForRange } from '../calendar/calendar.service.js';
 import { SchoolClass } from '../classes/classes.model.js';
+import { attendanceSaved } from '../notifications/events.js';
 import { AcademicSession } from '../sessions/sessions.model.js';
 import { Student, type StudentAttrs } from '../students/students.model.js';
 import {
@@ -211,6 +212,8 @@ export type SaveStatus = 'CREATED' | 'UPDATED' | 'DUPLICATE' | 'NEEDS_REVIEW';
 export interface SaveResult {
   sheet: AttendanceSheetDoc;
   status: SaveStatus;
+  /** What this save changed (CREATED and UPDATED only). */
+  changes?: AttendanceChange['changes'];
 }
 
 const statusMap = (entries: readonly AttendanceEntry[]) =>
@@ -235,13 +238,17 @@ const diffEntries = (
  *   merged when it comes from the same user, otherwise kept for the Admin to review.
  */
 export async function saveSheet(user: AuthUser, input: SaveSheetInput): Promise<SaveResult> {
-  try {
-    return await saveOnce(user, input);
-  } catch (error) {
+  const result = await saveOnce(user, input).catch((error: unknown) => {
     // Two phones created the same section+day at the same moment: the second one now merges.
     if ((error as { code?: number }).code === 11000) return saveOnce(user, input);
     throw error;
-  }
+  });
+  const changes = result.changes ?? [];
+  attendanceSaved(input.date, {
+    absent: changes.filter((c) => c.to === 'ABSENT').map((c) => c.studentId),
+    notAbsent: changes.filter((c) => c.from === 'ABSENT').map((c) => c.studentId),
+  });
+  return result;
 }
 
 async function saveOnce(user: AuthUser, input: SaveSheetInput): Promise<SaveResult> {
@@ -337,7 +344,7 @@ async function saveOnce(user: AuthUser, input: SaveSheetInput): Promise<SaveResu
         after: { sectionId: sheet.sectionId, date: sheet.date, counts: sheet.counts },
         ...(input.reason && { reason: input.reason }),
       });
-      return { sheet, status: 'CREATED' };
+      return { sheet, status: 'CREATED', changes: diffEntries([], entries) };
     }
 
     /* Another user's phone made a different sheet for the same day: the Admin decides. */
@@ -389,7 +396,7 @@ async function saveOnce(user: AuthUser, input: SaveSheetInput): Promise<SaveResu
       after: { counts: existing.counts, changes },
       ...(input.reason && { reason: input.reason }),
     });
-    return { sheet: existing, status: 'UPDATED' };
+    return { sheet: existing, status: 'UPDATED', changes };
   });
 }
 

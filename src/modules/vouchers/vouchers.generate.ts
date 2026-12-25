@@ -13,6 +13,7 @@ import { insertManySynced, type SyncFields } from '../../db/syncPlugin.js';
 import { withTransaction } from '../../db/transaction.js';
 import { SchoolClass } from '../classes/classes.model.js';
 import { FeeStructure, type FeeStructureAttrs } from '../fee-structures/fee-structures.model.js';
+import { vouchersMade } from '../notifications/events.js';
 import type { AcademicSessionDoc } from '../sessions/sessions.model.js';
 import { requireCurrentSession } from '../sessions/sessions.service.js';
 import { getSettings } from '../settings/settings.service.js';
@@ -277,8 +278,9 @@ export async function generateVouchers(
           },
         });
       }
-      return { created: fresh.length, amount };
+      return { created: fresh.length, amount, fresh };
     });
+    vouchersMade(result.fresh);
     created += result.created;
     totalAmount += result.amount;
   }

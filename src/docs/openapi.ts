@@ -1,3 +1,4 @@
+import { registerDeviceBody } from '../modules/notifications/notifications.routes.js';
 import {
   classReportQuery as testClassReportQuery,
   correctMarkBody as testCorrectMarkBody,
@@ -617,6 +618,14 @@ const routes: Route[] = [
     'Parents',
     'One fee voucher of a child, with all that is printed on it',
     'parent',
+  ),
+  r(
+    'put',
+    '/notifications/device',
+    'Notifications',
+    'Remember this phone for push notifications',
+    'any',
+    { body: registerDeviceBody },
   ),
   r('get', '/parent/children/{id}/fees', 'Parents', 'Vouchers and receipts of a child', 'parent'),
   r(

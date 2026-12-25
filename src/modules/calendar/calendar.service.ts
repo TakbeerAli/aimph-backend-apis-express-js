@@ -5,6 +5,7 @@ import type { AuthUser } from '../../common/middleware/auth.js';
 import { toYmd } from '../../common/utils/dates.js';
 import { withTransaction } from '../../db/transaction.js';
 import { AcademicSession, type AcademicSessionDoc } from '../sessions/sessions.model.js';
+import { holidayAdded } from '../notifications/events.js';
 import { requireCurrentSession } from '../sessions/sessions.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { CalendarEvent, type CalendarEventDoc } from './calendar.model.js';
@@ -196,7 +197,7 @@ export async function createEvent(
   input: CreateEventInput,
 ): Promise<CalendarEventDoc> {
   const endDate = input.endDate ?? input.startDate;
-  return withTransaction(async (session) => {
+  const event = await withTransaction(async (session) => {
     const academic = await requireCurrentSession(session);
     await validateEvent(
       { type: input.type, startDate: input.startDate, endDate },
@@ -236,6 +237,8 @@ export async function createEvent(
     });
     return event;
   });
+  if (event.type === 'HOLIDAY') holidayAdded(event);
+  return event;
 }
 
 async function findEventOrThrow(id: string, session: ClientSession): Promise<CalendarEventDoc> {

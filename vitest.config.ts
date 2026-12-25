@@ -21,6 +21,8 @@ export default defineConfig({
       TZ_BUSINESS: 'Asia/Karachi',
       // Never upload to a real account from tests (the local .env may hold Cloudinary keys).
       STORAGE_PROVIDER: 'memory',
+      // Never send a real notification from tests.
+      FIREBASE_SERVICE_ACCOUNT: '',
     },
   },
 });

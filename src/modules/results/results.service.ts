@@ -10,6 +10,7 @@ import { sectionOnDate } from '../attendance/attendance.rules.js';
 import { enrolledStudents, historyOf } from '../attendance/attendance.service.js';
 import { SchoolClass, type ClassAttrs } from '../classes/classes.model.js';
 import { AcademicSession } from '../sessions/sessions.model.js';
+import { resultPublished } from '../notifications/events.js';
 import { getSettings } from '../settings/settings.service.js';
 import { Student } from '../students/students.model.js';
 import { User } from '../users/users.model.js';
@@ -909,7 +910,7 @@ export async function publishExam(user: AuthUser, id: string) {
     teacherNames(),
   ]);
 
-  return withTransaction(async (session) => {
+  const published = await withTransaction(async (session) => {
     const fresh = await findExam(id, session);
     if (fresh.status !== 'LOCKED' || fresh.version !== exam.version) {
       throw new AppError('CONFLICT', 'The exam changed meanwhile. Try again.');
@@ -949,6 +950,11 @@ export async function publishExam(user: AuthUser, id: string) {
     });
     return fresh;
   });
+  resultPublished(
+    published.name,
+    results.map((r) => r.studentId),
+  );
+  return published;
 }
 
 /* ---------- Correction after publishing ---------- */

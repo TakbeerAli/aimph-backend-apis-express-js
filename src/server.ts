@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { logger } from './common/logger.js';
 import { connectDb, disconnectDb } from './db/connect.js';
+import { startReminders } from './modules/notifications/reminders.js';
 import { ensureSettings } from './modules/settings/settings.service.js';
 
 async function main(): Promise<void> {
@@ -12,8 +13,11 @@ async function main(): Promise<void> {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'API listening');
   });
 
+  const stopReminders = startReminders();
+
   const shutdown = (signal: string): void => {
     logger.info({ signal }, 'Shutting down');
+    stopReminders();
     server.close(() => {
       disconnectDb()
         .then(() => process.exit(0))

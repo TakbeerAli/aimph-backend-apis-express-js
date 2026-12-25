@@ -5,3 +5,7 @@ coverage/
 *.log
 # Local MongoDB data (npm run db)
 .data/
+
+# Firebase service account key (secret)
+*firebase-adminsdk*.json
+service-account*.json
