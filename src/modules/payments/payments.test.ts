@@ -286,16 +286,16 @@ describe('payments', () => {
       expect(await Payment.countDocuments()).toBe(0);
     });
 
-    it('rejects future months and cancelled vouchers', async () => {
+    it('accepts a month paid in advance; rejects cancelled vouchers', async () => {
       await generateVouchers(school.actor, {
         feeMonth: '2026-12',
         scope: 'ALL',
         addExamFee: false,
       });
       const dec = (await Voucher.findOne({ studentId: ali._id, feeMonth: '2026-12' }).orFail())._id;
-      const future = await pay(staff1Tokens, payBody('S1', [{ voucherId: dec, amount: 2500 }]));
-      expect(future.status).toBe(400);
-      expect(future.body.error.message).toMatch(/Future months/);
+      // December's voucher is made early: it can be paid before December starts.
+      const advance = await pay(staff1Tokens, payBody('S1', [{ voucherId: dec, amount: 2500 }]));
+      expect(advance.status).toBe(201);
 
       await cancel(school.actor, v.oct, { reason: 'Mistake' });
       const cancelled = await pay(

@@ -3,7 +3,7 @@ import { inScope } from '../../common/permissions.js';
 import { writeAudit } from '../../common/audit.js';
 import { AppError } from '../../common/errors.js';
 import type { AuthUser } from '../../common/middleware/auth.js';
-import { businessDayEnd, businessDayStart, currentFeeMonth } from '../../common/utils/dates.js';
+import { businessDayEnd, businessDayStart } from '../../common/utils/dates.js';
 import { formatPkr, sumAmounts } from '../../common/utils/money.js';
 import {
   pageResult,
@@ -64,7 +64,7 @@ async function duplicateResult(payment: PaymentDoc): Promise<CreatePaymentResult
 
 /**
  * Loads the student's vouchers named in `allocations` and checks they can take money:
- * same student, not cancelled, not a future month.
+ * same student, not cancelled. A month whose voucher is already made can be paid in advance.
  */
 async function loadPayableVouchers(
   studentId: string,
@@ -75,8 +75,6 @@ async function loadPayableVouchers(
     _id: { $in: allocations.map((a) => a.voucherId) },
   }).session(session);
   const byId = new Map(vouchers.map((v) => [v._id, v]));
-  const thisMonth = currentFeeMonth();
-
   for (const { voucherId } of allocations) {
     const voucher = byId.get(voucherId);
     if (!voucher || voucher.studentId !== studentId) {
@@ -86,12 +84,6 @@ async function loadPayableVouchers(
     }
     if (voucher.status === 'CANCELLED') {
       throw new AppError('VALIDATION_ERROR', `Voucher ${voucher.voucherNo} is cancelled.`);
-    }
-    if (voucher.feeMonth > thisMonth) {
-      throw new AppError(
-        'VALIDATION_ERROR',
-        `Future months cannot be paid (${voucher.voucherNo} is for ${voucher.feeMonth}).`,
-      );
     }
   }
   return byId;
