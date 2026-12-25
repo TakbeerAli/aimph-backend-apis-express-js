@@ -14,6 +14,7 @@ import { newId } from '../../common/utils/ids.js';
 import { env } from '../../config/env.js';
 import { saveSheet } from '../attendance/attendance.service.js';
 import type { StudentDoc } from '../students/students.model.js';
+import { answerLanguage } from './assistant.service.js';
 import { runTool } from './assistant.tools.js';
 
 // "Today" is Thursday 26 Nov 2026 in Karachi. Only Date is faked.
@@ -175,6 +176,26 @@ describe('data assistant', () => {
     const busy = await ask('hi');
     expect(busy.status).toBe(503);
     expect(busy.body.error.message).toMatch(/free plan limit/);
+  });
+
+  it('answers in the language of the question', () => {
+    for (const q of [
+      'When is the next holiday?',
+      'How much did each person collect this month?',
+      'Tell me about Sara Khan',
+      'Ali Raza',
+      '1046',
+    ]) {
+      expect(answerLanguage(q), q).toBe('English');
+    }
+    for (const q of [
+      'Aaj kitne bachay hazir hain?',
+      'Is mahine kin bachon ne fees nahi di?',
+      'agli chutti kab hai',
+    ]) {
+      expect(answerLanguage(q), q).toMatch(/^Roman Urdu/);
+    }
+    expect(answerLanguage('آج کتنے طلبہ حاضر ہیں؟')).toMatch(/Urdu script/);
   });
 
   it('is for the Admin only, and off without a key', async () => {

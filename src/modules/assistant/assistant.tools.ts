@@ -1,19 +1,32 @@
-import { z } from 'zod';
 import type { AuthUser } from '../../common/middleware/auth.js';
+import { hasFeature, type AdminFeature } from '../../common/permissions.js';
 import { businessDayEnd, businessDayStart, todayString } from '../../common/utils/dates.js';
 import { formatAdmissionNo } from '../../common/utils/schoolCodes.js';
 import { AttendanceSheet } from '../attendance/attendance.model.js';
 import { sectionsStatus } from '../attendance/attendance.reports.js';
-import { SchoolClass } from '../classes/classes.model.js';
+import { Complaint } from '../complaints/complaints.model.js';
 import { getDashboard } from '../dashboard/dashboard.service.js';
-import { monthEntries } from '../expenses/expenses.service.js';
+import { monthEntries, yearSummary } from '../expenses/expenses.service.js';
+import { Payment } from '../payments/payments.model.js';
 import { collectionSummary } from '../reports/collection.js';
-import { defaulters } from '../reports/reports.service.js';
+import { defaulters, previousSessionDues } from '../reports/reports.service.js';
 import { Exam } from '../results/results.models.js';
 import { examResults } from '../results/results.service.js';
 import { Student } from '../students/students.model.js';
 import { listStudents } from '../students/students.service.js';
 import { activeSections } from '../users/users.service.js';
+import { Visitor } from '../visitors/visitors.model.js';
+import {
+  placeArg,
+  placeFilter,
+  str,
+  text,
+  ym,
+  ymd,
+  type Args,
+  type ToolSpec,
+} from './assistant.common.js';
+import { MORE_SPECS, MORE_TOOLS } from './assistant.moreTools.js';
 
 /*
  * Read-only tools the assistant calls to answer questions. Every number comes from the same
@@ -21,19 +34,12 @@ import { activeSections } from '../users/users.service.js';
  * (free Groq keys have low token limits) and leave out phone numbers and addresses.
  */
 
-export interface ToolSpec {
-  name: string;
-  description: string;
-  parameters: Record<string, unknown>;
-}
-
-const str = (description: string) => ({ type: 'string', description });
-
 export const TOOL_SPECS: ToolSpec[] = [
+  ...MORE_SPECS,
   {
     name: 'school_overview',
     description:
-      "Today's summary: active students, today's attendance, fee collected today and this month, pending dues, defaulters.",
+      "Today's summary: active students, attendance, fee collected today and this month, pending dues, defaulters, open complaints, visitors.",
     parameters: { type: 'object', properties: {} },
   },
   {
@@ -59,34 +65,41 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'defaulters',
-    description: 'Students with overdue fees this session, biggest dues first.',
+    description:
+      'Students with overdue fees of all months together, biggest dues first (for one month use fee_month).',
     parameters: {
       type: 'object',
       properties: {
         class: str('Optional class or section'),
         limit: { type: 'integer', description: 'How many to list (default 10, max 30)' },
+        previousSessions: { type: 'boolean', description: 'true = old dues of earlier sessions' },
       },
     },
   },
   {
     name: 'find_students',
     description:
-      'Find students by name, father name or admission number; gives class, status and current dues. Also counts students of a class.',
+      'Find or list students by name, father name, admission no. or class: class, roll no., status, dues. For one student in detail use student_details.',
     parameters: {
       type: 'object',
       properties: {
         query: str('Name, father name or admission no. (may be empty when class is given)'),
         class: str('Optional class or section'),
+        limit: { type: 'integer', description: 'How many to list (default 10, max 40)' },
       },
     },
   },
   {
     name: 'income_expense',
     description:
-      'Income (fee collection + other income), expenses and balance of a month, by category.',
+      'Income (fee collection + other income), expenses and balance of a month by category, its entries, or a whole year month by month.',
     parameters: {
       type: 'object',
-      properties: { month: str('YYYY-MM; leave empty for this month') },
+      properties: {
+        month: str('YYYY-MM; leave empty for this month'),
+        year: str('YYYY for the whole year instead'),
+        search: str('Optional: only entries with this word, e.g. "electricity"'),
+      },
     },
   },
   {
@@ -104,73 +117,76 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
 ];
 
-type Args = Record<string, unknown>;
+/** The feature an Admin needs for each tool; tools not listed are for everyone. */
+const TOOL_FEATURE: Record<string, AdminFeature[]> = {
+  attendance: ['ATTENDANCE'],
+  attendance_month: ['ATTENDANCE'],
+  fee_collection: ['FEES'],
+  defaulters: ['FEES'],
+  fee_month: ['FEES'],
+  payments: ['FEES'],
+  income_expense: ['EXPENSES'],
+  exam_results: ['RESULTS'],
+  class_tests: ['TESTS'],
+  complaints: ['COMPLAINTS'],
+  visitors: ['VISITORS'],
+  find_students: ['STUDENTS'],
+  student_details: ['STUDENTS'],
+  student_counts: ['STUDENTS'],
+  staff_and_classes: ['TEACHERS', 'SETTINGS'],
+};
 
-const ymd = z.iso.date();
-const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const mayUse = (user: AuthUser, tool: string) =>
+  !Object.hasOwn(TOOL_FEATURE, tool) || TOOL_FEATURE[tool]!.some((f) => hasFeature(user, f));
 
-/* ---------- Class / section names ---------- */
-
-interface Place {
-  label: string;
-  classId: string;
-  sectionId?: string;
-}
-
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/\bclass\b|\bgrade\b|\bsection\b/g, '')
-    .replace(/[\s_-]+/g, '');
-
-/** "Class 5", "5-A", "5a", "Nursery A" → a class or one of its sections. */
-async function findPlace(name: string): Promise<Place | null> {
-  const wanted = norm(name);
-  if (!wanted) return null;
-  const classes = await SchoolClass.find({ isActive: true }, { name: 1, shortName: 1, sections: 1 })
-    .sort({ sortOrder: 1 })
-    .lean();
-  for (const c of classes) {
-    const names = [c.name, c.shortName].filter(Boolean).map((n) => norm(n as string));
-    if (names.includes(wanted)) return { label: c.name, classId: c._id };
-    for (const s of c.sections.filter((x) => x.isActive)) {
-      if (names.some((n) => n + norm(s.name) === wanted)) {
-        return { label: `${c.name}-${s.name}`, classId: c._id, sectionId: s._id };
-      }
-    }
-  }
-  return null;
-}
-
-const notFound = (name: string) => ({
-  error: `No class or section called "${name}". Ask the user to check the class name.`,
-});
+/** The tools this Admin's features allow. */
+export const toolsFor = (user: AuthUser): ToolSpec[] =>
+  TOOL_SPECS.filter((tool) => mayUse(user, tool.name));
 
 /* ---------- Tools ---------- */
 
+const limitArg = (args: Args, max: number) =>
+  Math.min(Math.max(Math.trunc(Number(args.limit)) || 10, 1), max);
+
 async function schoolOverview(user: AuthUser) {
   const date = todayString();
-  const [d, att] = await Promise.all([getDashboard(user), sectionsStatus(user, date)]);
-  const marked = att.sections.filter((s) => s.marked);
+  const may = (feature: AdminFeature) => hasFeature(user, feature);
+  const [d, att, openComplaints, visitorsToday, paymentsToReview] = await Promise.all([
+    getDashboard(user),
+    may('ATTENDANCE') ? sectionsStatus(user, date) : null,
+    Complaint.countDocuments({ status: { $in: ['OPEN', 'IN_PROGRESS'] } }),
+    Visitor.countDocuments({
+      isDeleted: false,
+      visitedAt: { $gte: businessDayStart(date), $lt: businessDayEnd(date) },
+    }),
+    Payment.countDocuments({ status: 'NEEDS_REVIEW' }),
+  ]);
+  const marked = (att?.sections ?? []).filter((s) => s.marked);
   const present = marked.reduce((n, s) => n + (s.counts?.present ?? 0) + (s.counts?.late ?? 0), 0);
   return {
     date,
     activeStudents: d.activeStudents,
-    attendanceToday: {
-      day: att.isWorkingDay ? 'working day' : [att.day.type, ...att.day.names].join(': '),
-      present,
-      absent: att.absent,
-      leave: att.leave,
-      late: att.late,
-      markedStudents: marked.reduce((n, s) => n + (s.counts?.total ?? 0), 0),
-      presentPercent: att.presentPercent,
-      sectionsMarked: `${att.markedSections} of ${att.totalSections}`,
-    },
-    feeCollectedToday: { amount: d.todayCollection.total, receipts: d.todayCollection.count },
-    feeCollectedThisMonth: { amount: d.monthCollection.total, receipts: d.monthCollection.count },
-    pendingDuesThisSession: d.totalPending,
-    defaulters: d.defaulters,
+    ...(att && {
+      attendanceToday: {
+        day: att.isWorkingDay ? 'working day' : [att.day.type, ...att.day.names].join(': '),
+        present,
+        absent: att.absent,
+        leave: att.leave,
+        late: att.late,
+        markedStudents: marked.reduce((n, s) => n + (s.counts?.total ?? 0), 0),
+        presentPercent: att.presentPercent,
+        sectionsMarked: `${att.markedSections} of ${att.totalSections}`,
+      },
+    }),
+    ...(may('FEES') && {
+      feeCollectedToday: { amount: d.todayCollection.total, receipts: d.todayCollection.count },
+      feeCollectedThisMonth: { amount: d.monthCollection.total, receipts: d.monthCollection.count },
+      pendingDuesThisSession: d.totalPending,
+      defaulters: d.defaulters,
+      paymentsToReview,
+    }),
+    ...(may('COMPLAINTS') && { openComplaints }),
+    ...(may('VISITORS') && { visitorsToday }),
   };
 }
 
@@ -178,11 +194,9 @@ async function attendance(user: AuthUser, args: Args) {
   const date = text(args.date) || todayString();
   if (!ymd.safeParse(date).success) return { error: 'date must be YYYY-MM-DD' };
   if (date > todayString()) return { error: 'That date is in the future.' };
-  let place: Place | null = null;
-  if (text(args.class)) {
-    place = await findPlace(text(args.class));
-    if (!place) return notFound(text(args.class));
-  }
+  const where = await placeArg(args);
+  if ('error' in where) return where;
+  const { place } = where;
   const att = await sectionsStatus(user, date);
   const rows = att.sections.filter(
     (s) =>
@@ -260,15 +274,26 @@ async function feeCollection(args: Args) {
 }
 
 async function defaulterList(args: Args) {
-  let place: Place | null = null;
-  if (text(args.class)) {
-    place = await findPlace(text(args.class));
-    if (!place) return notFound(text(args.class));
+  const where = await placeArg(args);
+  if ('error' in where) return where;
+  const { place } = where;
+  const limit = limitArg(args, 30);
+  if (args.previousSessions === true) {
+    const old = await previousSessionDues({});
+    return {
+      sessions: old.sessions.map((s) => s.name),
+      students: old.students.length,
+      totalDues: old.totalAmount,
+      top: old.students.slice(0, limit).map((s) => ({
+        name: s.fullName,
+        admissionNo: formatAdmissionNo(s.admissionNo),
+        dues: s.amount,
+      })),
+    };
   }
-  const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 30);
   const r = await defaulters({
     minMonths: 1,
-    ...(place && (place.sectionId ? { sectionId: place.sectionId } : { classId: place.classId })),
+    ...placeFilter(place),
   });
   const labels = new Map((await activeSections()).map((s) => [s.sectionId, s.label]));
   return {
@@ -288,24 +313,29 @@ async function defaulterList(args: Args) {
 
 async function findStudents(user: AuthUser, args: Args) {
   const q = text(args.query);
-  let place: Place | null = null;
-  if (text(args.class)) {
-    place = await findPlace(text(args.class));
-    if (!place) return notFound(text(args.class));
-  }
+  const where = await placeArg(args);
+  if ('error' in where) return where;
+  const { place } = where;
   if (!q && !place) return { error: 'Give a name, admission no. or class.' };
-  const page = await listStudents(user, {
-    page: 1,
-    limit: 10,
-    sort: 'admissionNo',
-    ...(q && { q }),
-    ...(place && (place.sectionId ? { sectionId: place.sectionId } : { classId: place.classId })),
-    ...(!q && { status: 'ACTIVE' as const }),
-  });
+  const limit = limitArg(args, 40);
+  const search = { page: 1, sort: 'admissionNo', ...(q && { q }), ...placeFilter(place) };
+  // Current students first; a name search then goes on with those who left.
+  const current = await listStudents(user, { ...search, limit, status: 'ACTIVE' });
+  const others = q
+    ? await Promise.all(
+        (['WITHDRAWN', 'GRADUATED'] as const).map((status) =>
+          listStudents(user, { ...search, limit, status }),
+        ),
+      )
+    : [];
+  const pages = [current, ...others];
+  const found = pages.reduce((n, p) => n + p.total, 0);
+  const items = pages.flatMap((p) => p.items).slice(0, limit);
   const labels = new Map((await activeSections()).map((s) => [s.sectionId, s.label]));
   return {
-    found: page.total,
-    students: page.items.map((s) => ({
+    found,
+    currentStudents: current.total,
+    students: items.map((s) => ({
       name: s.fullName,
       father: s.guardian?.fatherName ?? '',
       admissionNo: formatAdmissionNo(s.admissionNo),
@@ -314,14 +344,24 @@ async function findStudents(user: AuthUser, args: Args) {
       status: s.status,
       currentDues: s.currentDues,
     })),
-    ...(page.total > 10 && { note: `Only the first 10 of ${page.total} are listed.` }),
+    ...(found > items.length && { note: `Only ${items.length} of ${found} are listed.` }),
   };
 }
 
 async function incomeExpense(args: Args) {
+  const year = text(args.year);
+  if (year) {
+    if (!/^20\d{2}$/.test(year)) return { error: 'year must be YYYY' };
+    const y = await yearSummary(Number(year));
+    return { year, months: y.months.filter((m) => m.income || m.expense), totals: y.totals };
+  }
   const month = text(args.month) || todayString().slice(0, 7);
   if (!ym.safeParse(month).success) return { error: 'month must be YYYY-MM' };
   const m = await monthEntries(month);
+  const search = text(args.search).toLowerCase();
+  const entries = m.entries.filter((e) =>
+    `${e.category} ${e.comment}`.toLowerCase().includes(search),
+  );
   return {
     month,
     totalIncome: m.totals.income,
@@ -334,11 +374,23 @@ async function incomeExpense(args: Args) {
       category: c.category,
       amount: c.amount,
     })),
+    ...(search && { search, searchTotal: entries.reduce((n, e) => n + e.amount, 0) }),
+    entries: entries.slice(0, 12).map((e) => ({
+      date: todayString(e.at),
+      type: e.type,
+      category: e.category || 'General',
+      amount: e.amount,
+      comment: e.comment.slice(0, 80) || undefined,
+    })),
+    ...(entries.length > 12 && { note: `Only 12 of ${entries.length} entries are listed.` }),
   };
 }
 
 async function examResultTool(user: AuthUser, args: Args) {
-  const exams = await Exam.find({}, { name: 1, status: 1, startDate: 1, classIds: 1 })
+  const exams = await Exam.find(
+    { isDeleted: false },
+    { name: 1, status: 1, startDate: 1, classIds: 1 },
+  )
     .sort({ startDate: -1 })
     .limit(30)
     .lean();
@@ -357,13 +409,11 @@ async function examResultTool(user: AuthUser, args: Args) {
     exams.find((e) => e.name.toLowerCase().includes(name));
   if (!exam)
     return { error: `No exam called "${text(args.exam)}".`, exams: exams.map((e) => e.name) };
-  let place: Place | null = null;
-  if (text(args.class)) {
-    place = await findPlace(text(args.class));
-    if (!place) return notFound(text(args.class));
-  }
+  const where = await placeArg(args);
+  if ('error' in where) return where;
+  const { place } = where;
   const r = await examResults(user, exam._id, {
-    ...(place && (place.sectionId ? { sectionId: place.sectionId } : { classId: place.classId })),
+    ...placeFilter(place),
   });
   const base = {
     exam: exam.name,
@@ -420,6 +470,10 @@ async function examResultTool(user: AuthUser, args: Args) {
 
 /** Runs one tool. Bad input comes back as `{ error }` so the model can correct itself. */
 export async function runTool(user: AuthUser, name: string, args: Args): Promise<unknown> {
+  // The model is only offered allowed tools, but it may still name another one.
+  if (!mayUse(user, name)) {
+    return { error: 'This user has no permission for this data. Tell them so.' };
+  }
   switch (name) {
     case 'school_overview':
       return schoolOverview(user);
@@ -436,6 +490,8 @@ export async function runTool(user: AuthUser, name: string, args: Args): Promise
     case 'exam_results':
       return examResultTool(user, args);
     default:
-      return { error: `Unknown tool ${name}` };
+      return Object.hasOwn(MORE_TOOLS, name)
+        ? MORE_TOOLS[name]!(user, args)
+        : { error: `Unknown tool ${name}` };
   }
 }
