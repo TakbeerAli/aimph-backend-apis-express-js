@@ -4,6 +4,7 @@ import type { AuthUser } from '../../common/middleware/auth.js';
 import { newId } from '../../common/utils/ids.js';
 import { pageResult, type PageResult } from '../../common/utils/pagination.js';
 import { SchoolClass } from '../classes/classes.model.js';
+import { complaintFromParent, complaintFromSchool } from '../notifications/events.js';
 import { Student } from '../students/students.model.js';
 import {
   Complaint,
@@ -92,6 +93,7 @@ export async function createComplaint(
     subject: input.subject,
     message: input.message,
   });
+  complaintFromParent(complaint, true);
   return complaint.toObject();
 }
 
@@ -118,6 +120,7 @@ export async function parentReply(
   complaint.replies.push(reply(user, message));
   if (complaint.status === 'RESOLVED') setStatus(complaint, 'OPEN');
   await complaint.save();
+  complaintFromParent(complaint, false);
   return complaint.toObject();
 }
 
@@ -146,6 +149,7 @@ export async function staffReply(
   if (input.status) setStatus(complaint, input.status);
   else if (complaint.status === 'OPEN') setStatus(complaint, 'IN_PROGRESS');
   await complaint.save();
+  complaintFromSchool(complaint, 'REPLY');
   return complaint.toObject();
 }
 
@@ -155,7 +159,9 @@ export async function changeStatus(
   status: ComplaintStatus,
 ): Promise<ComplaintView> {
   const complaint = await staffComplaint(user, id);
+  const resolvedNow = status === 'RESOLVED' && complaint.status !== 'RESOLVED';
   setStatus(complaint, status);
   await complaint.save();
+  if (resolvedNow) complaintFromSchool(complaint, 'RESOLVED');
   return complaint.toObject();
 }

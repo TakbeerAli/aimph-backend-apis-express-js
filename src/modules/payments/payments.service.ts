@@ -12,6 +12,7 @@ import {
   type PageResult,
 } from '../../common/utils/pagination.js';
 import { withTransaction } from '../../db/transaction.js';
+import { paymentSaved } from '../notifications/events.js';
 import { Student } from '../students/students.model.js';
 import { escapeRegex, studentSearchConditions } from '../students/students.search.js';
 import { User } from '../users/users.model.js';
@@ -100,7 +101,11 @@ export async function createPayment(
   if (existing) return duplicateResult(existing);
 
   try {
-    return await withTransaction((session) => createInTransaction(user, input, mode, session));
+    const result = await withTransaction((session) =>
+      createInTransaction(user, input, mode, session),
+    );
+    if (!result.duplicate) paymentSaved(result.payment);
+    return result;
   } catch (err) {
     // Two copies of the same payment arrived at once: the second insert hit the unique _id.
     if (isDuplicateKey(err)) {

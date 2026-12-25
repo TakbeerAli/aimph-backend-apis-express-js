@@ -51,6 +51,11 @@ const envSchema = z
     GROQ_API_KEY: z.string().min(1).optional(),
     /** Groq chat model with tool calling. */
     GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
+    /**
+     * Firebase service account key (the JSON file's text, or base64 of it) for push
+     * notifications. When unset, no notifications are sent.
+     */
+    FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

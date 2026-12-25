@@ -29,6 +29,7 @@ import { syncRouter } from './modules/sync/sync.routes.js';
 import { teachersRouter, usersRouter } from './modules/users/users.routes.js';
 import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { attendanceRouter } from './modules/attendance/attendance.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { parentRouter } from './modules/parents/parents.routes.js';
 import { complaintsRouter } from './modules/complaints/complaints.routes.js';
 import { expensesRouter } from './modules/expenses/expenses.routes.js';
@@ -71,7 +72,8 @@ export function createApp(): Express {
   );
 
   const apiLimiter = createApiLimiter();
-  // Every school route is for staff only: a parent login may use /parent and /auth, nothing else.
+  // Every school route is for staff only: a parent login may use /parent, /auth and
+  // /notifications (its own phone), nothing else.
   const authed = [requireAuth, requireRole('ADMIN', 'TEACHER'), apiLimiter];
   const parentOnly = [requireAuth, requireRole('PARENT'), apiLimiter];
 
@@ -104,6 +106,7 @@ export function createApp(): Express {
   api.use('/tests', ...authed, testsRouter);
   api.use('/assistant', ...authed, assistantRouter);
   api.use('/parent', ...parentOnly, parentRouter);
+  api.use('/notifications', requireAuth, apiLimiter, notificationsRouter);
   app.use('/api/v1', api);
 
   // API docs, generated from the same Zod schemas the routes use.
