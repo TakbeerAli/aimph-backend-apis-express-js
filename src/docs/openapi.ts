@@ -105,6 +105,7 @@ import {
   changeSectionBody,
   listStudentsQuery,
   promoteBody,
+  rejoinBody,
   updateStudentBody,
   withdrawBody,
 } from '../modules/students/students.schemas.js';
@@ -710,6 +711,14 @@ const routes: Route[] = [
     'Withdraw (collected, kept as dues, or waived)',
     'admin',
     { body: withdrawBody },
+  ),
+  r(
+    'post',
+    '/students/{id}/rejoin',
+    'Students',
+    'Make a left or graduated student active again (corrected details + class)',
+    'admin',
+    { body: rejoinBody },
   ),
 
   r(

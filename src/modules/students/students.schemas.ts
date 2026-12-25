@@ -41,6 +41,13 @@ const personalFields = {
   placeOfBirth: text(60),
 };
 
+const chargedFees = z.object({
+  tuitionFee: z.int().min(0).max(1_000_000),
+  admissionFee: z.int().min(0).max(1_000_000),
+  otherFee: z.int().min(0).max(1_000_000).optional(),
+  otherFeeLabel: z.string().trim().min(1).max(60).optional(),
+});
+
 export const studentIdParams = z.object({ id });
 
 export const admitStudentBody = z
@@ -73,14 +80,7 @@ export const admitStudentBody = z
      * voucher. Left out: the fee structure amounts. otherFee adds an "Other Fees" line (books,
      * uniform …), named by otherFeeLabel when given.
      */
-    admissionFees: z
-      .object({
-        tuitionFee: z.int().min(0).max(1_000_000),
-        admissionFee: z.int().min(0).max(1_000_000),
-        otherFee: z.int().min(0).max(1_000_000).optional(),
-        otherFeeLabel: z.string().trim().min(1).max(60).optional(),
-      })
-      .optional(),
+    admissionFees: chargedFees.optional(),
   })
   .refine((s) => !s.admissionDate || s.dateOfBirth < s.admissionDate, {
     message: 'Date of birth must be before the admission date.',
@@ -116,6 +116,19 @@ export const updateStudentBody = z.object({
     })
     .partial()
     .optional(),
+});
+
+/**
+ * A student who left or graduated comes back: their corrected details (as in the PATCH) and the
+ * class they join now. Nothing is charged unless `fees` is sent.
+ */
+export const rejoinBody = updateStudentBody.extend({
+  classId: id,
+  sectionId: id,
+  rollNo: rollNo.optional(),
+  /** The day they are active from (today when left out). */
+  date: dateOnlySchema.optional(),
+  fees: chargedFees.optional(),
 });
 
 export const changeSectionBody = z.object({
@@ -185,5 +198,6 @@ export type AdmitStudentInput = z.infer<typeof admitStudentBody>;
 export type UpdateStudentInput = z.infer<typeof updateStudentBody>;
 export type ChangeSectionInput = z.infer<typeof changeSectionBody>;
 export type ListStudentsQuery = z.infer<typeof listStudentsQuery>;
+export type RejoinInput = z.infer<typeof rejoinBody>;
 export type WithdrawInput = z.infer<typeof withdrawBody>;
 export type PromoteInput = z.infer<typeof promoteBody>;

@@ -217,6 +217,32 @@ export async function getStudent(user: AuthUser, id: string): Promise<StudentDoc
   return student;
 }
 
+export function assertVersion(student: StudentDoc, version: number): void {
+  if (student.version !== version) {
+    throw new AppError(
+      'VERSION_CONFLICT',
+      'This student was changed by someone else. Reload and try again.',
+      { current: student.toJSON() },
+    );
+  }
+}
+
+/** Writes edited personal and guardian details onto the document (not saved here). */
+export async function applyDetails(
+  student: StudentDoc,
+  { guardian, ...personal }: Omit<UpdateStudentInput, 'version'>,
+  session: ClientSession,
+): Promise<void> {
+  if (personal.admissionClassId) {
+    await assertClassesExist([personal.admissionClassId], session);
+  }
+  // null clears an optional field.
+  for (const [key, value] of Object.entries(personal)) student.set(key, value ?? undefined);
+  for (const [key, value] of Object.entries(guardian ?? {})) {
+    student.set(`guardian.${key}`, value ?? undefined);
+  }
+}
+
 /**
  * Edits personal and guardian details. `version` must match the stored version, otherwise
  * VERSION_CONFLICT is returned with the current server copy (no merging in Phase 1).
@@ -230,13 +256,7 @@ export async function updateStudent(
 
   return withTransaction(async (session) => {
     const student = await findStudentOrThrow(id, session);
-    if (student.version !== version) {
-      throw new AppError(
-        'VERSION_CONFLICT',
-        'This student was changed by someone else. Reload and try again.',
-        { current: student.toJSON() },
-      );
-    }
+    assertVersion(student, version);
 
     const keys = [...Object.keys(personal), ...(guardian ? ['guardian'] : [])];
     const snapshot = () => {
@@ -244,15 +264,7 @@ export async function updateStudent(
       return Object.fromEntries(keys.map((k) => [k, all[k] as unknown]));
     };
     const before = snapshot();
-    if (personal.admissionClassId) {
-      await assertClassesExist([personal.admissionClassId], session);
-    }
-
-    // null clears an optional field.
-    for (const [key, value] of Object.entries(personal)) student.set(key, value ?? undefined);
-    for (const [key, value] of Object.entries(guardian ?? {})) {
-      student.set(`guardian.${key}`, value ?? undefined);
-    }
+    await applyDetails(student, { ...personal, guardian }, session);
     if (student.dateOfBirth >= student.admissionDate) {
       throw new AppError('VALIDATION_ERROR', 'Date of birth must be before the admission date.');
     }

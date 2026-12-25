@@ -343,6 +343,16 @@ export async function createAdmissionVoucher(
   ];
   if (voucherLines.length === 0) return null;
 
+  // Only a student who came back can owe earlier months (shown on the voucher, not added to it).
+  const owed = await Voucher.find({
+    ...OPEN_BALANCE,
+    studentId: student._id,
+    sessionId: currentSession._id,
+    feeMonth: { $lt: feeMonth },
+  })
+    .sort({ feeMonth: 1 })
+    .session(session);
+
   const settings = await getSettings(session);
   const issueDate = today();
   const standardDue = dayOfMonth(feeMonth, settings.voucherDueDay);
@@ -357,7 +367,10 @@ export async function createAdmissionVoucher(
         issueDate,
         // Admitted after the usual due day: due on the admission day, not already overdue.
         dueDate: standardDue < issueDate ? issueDate : standardDue,
-        previousDues: { amount: 0, months: [] },
+        previousDues: {
+          amount: owed.reduce((sum, v) => sum + v.balance, 0),
+          months: [...new Set(owed.map((v) => v.feeMonth))],
+        },
       }),
     ],
     { session },

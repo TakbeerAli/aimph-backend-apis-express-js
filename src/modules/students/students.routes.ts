@@ -21,6 +21,7 @@ import {
   importStudentsBody,
   listStudentsQuery,
   promoteBody,
+  rejoinBody,
   studentIdParams,
   updateStudentBody,
   withdrawBody,
@@ -75,6 +76,13 @@ studentsRouter.post(
   admin,
   validate({ params: studentIdParams, body: withdrawBody }),
   controller.withdraw,
+);
+/** Left or graduated → active again, with corrected details and a class. */
+studentsRouter.post(
+  '/:id/rejoin',
+  admin,
+  validate({ params: studentIdParams, body: rejoinBody }),
+  controller.rejoin,
 );
 
 const parentAccountBody = z.object({ reset: z.boolean().optional() });

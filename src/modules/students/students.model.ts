@@ -7,7 +7,7 @@ import { syncPlugin, type SyncFields } from '../../db/syncPlugin.js';
 export const STUDENT_STATUSES = ['ACTIVE', 'WITHDRAWN', 'GRADUATED'] as const;
 export const GENDERS = ['MALE', 'FEMALE'] as const;
 export const RELATIONS = ['FATHER', 'MOTHER', 'UNCLE', 'GRANDFATHER', 'BROTHER', 'OTHER'] as const;
-export const ENTRY_TYPES = ['NEW_ADMISSION', 'PROMOTED', 'RETAINED'] as const;
+export const ENTRY_TYPES = ['NEW_ADMISSION', 'PROMOTED', 'RETAINED', 'REJOINED'] as const;
 export const OUTCOMES = ['IN_PROGRESS', 'PROMOTED', 'RETAINED', 'WITHDRAWN', 'GRADUATED'] as const;
 export const WITHDRAWAL_REASONS = [
   'SHIFTED_CITY',
